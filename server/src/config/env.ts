@@ -32,6 +32,13 @@ const int = (fallback: number, min?: number, max?: number) =>
     .transform((value) => (value === undefined || value === '' ? fallback : Number(value)))
     .pipe(z.number().int().min(min ?? Number.MIN_SAFE_INTEGER).max(max ?? Number.MAX_SAFE_INTEGER));
 
+/** Blank and whitespace-only values count as unset. */
+const optionalString = () =>
+  z
+    .string()
+    .optional()
+    .transform((value) => value?.trim() || undefined);
+
 const envSchema = z
   .object({
     NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
@@ -88,6 +95,22 @@ const envSchema = z
     BLOCK_PRIVATE_HOSTS: bool(true),
     /** Allow plain http:// destinations. Off by default, https only. */
     ALLOW_HTTP_TARGETS: bool(false),
+
+    // ---- Threat intelligence -----------------------------------------
+    /** Google Safe Browsing v4 key. Enables live phishing/malware checks. */
+    SAFE_BROWSING_API_KEY: optionalString(),
+    /** abuse.ch Auth-Key. Enables URLhaus malware-URL checks. */
+    URLHAUS_AUTH_KEY: optionalString(),
+    /** Upper bound on a creation-time lookup; past it the link is allowed and left to the scan. */
+    THREAT_CHECK_TIMEOUT_MS: int(2500, 500, 10_000),
+    /** The scan re-checks links clicked or created within this many days. */
+    THREAT_SCAN_LOOKBACK_DAYS: int(30, 1, 365),
+    /** Most distinct destinations one scan run will check. */
+    THREAT_SCAN_BATCH: int(1000, 1, 10_000),
+    /** In-process scan interval for the long-running server. 0 disables it. Unused on Vercel. */
+    THREAT_SCAN_INTERVAL_MIN: int(60, 0, 1440),
+    /** Bearer secret for `GET /api/cron/threat-scan`. Unset disables the endpoint. */
+    CRON_SECRET: optionalString().pipe(z.string().min(16, 'CRON_SECRET must be at least 16 characters').optional()),
   })
   .transform((raw) => ({
     ...raw,

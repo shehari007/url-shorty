@@ -8,5 +8,6 @@
       "config": { "includeFiles": ["src/**"] }
     }
   ],
-  "routes": [{ "src": "/(.*)", "dest": "api/index.ts" }]
+  "routes": [{ "src": "/(.*)", "dest": "api/index.ts" }],
+  "crons": [{ "path": "/api/cron/threat-scan", "schedule": "0 4 * * *" }]
 }

@@ -22,6 +22,7 @@ export type AuditAction =
   | 'admin.deactivated'
   | 'admin.sessions_revoked'
   | 'link.blocked'
+  | 'link.auto_blocked'
   | 'link.unblocked'
   | 'link.expired'
   | 'link.reactivated'

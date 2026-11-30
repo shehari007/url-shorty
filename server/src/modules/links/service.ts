@@ -6,7 +6,9 @@ import { generateShortCode, isReservedCode, sha256 } from '../../lib/crypto.js';
 import { AppError } from '../../lib/errors.js';
 import { logger } from '../../lib/logger.js';
 import type { ClientDetails } from '../../lib/request.js';
+import { checkUrl, sourceLabel } from '../../lib/threat-intel.js';
 import { buildShortUrl, extractHostname, inspectDestinationUrl } from '../../lib/url-safety.js';
+import { quarantineDestination } from '../threats/service.js';
 
 /** How many code collisions to tolerate before widening the code length. */
 const MAX_CODE_ATTEMPTS = 6;
@@ -153,6 +155,22 @@ export async function createLink(input: CreateLinkInput): Promise<CreateLinkResu
 
   const destination = inspection.normalised;
   const urlHash = sha256(destination);
+
+  // Checked before reuse, so an existing link to a destination that has since
+  // gone bad is taken down here rather than handed out again.
+  const { match: threat, errors: threatErrors } = await checkUrl(destination);
+  if (threatErrors.length) {
+    logger.warn({ errors: threatErrors, host: inspection.host }, 'threat check unavailable; allowing link for the scan to re-check');
+  }
+  if (threat) {
+    await quarantineDestination(urlHash, threat, 'creation');
+    await recordEvent('threat_blocked', `${threat.source}:${threat.threatType}`, input.client);
+    throw new AppError(
+      403,
+      'URL_BLOCKED',
+      `${sourceLabel(threat.source)} lists this destination as phishing or malware, so it cannot be shortened.`,
+    );
+  }
 
   // Reuse only when the caller has not asked for a specific alias/expiry.
   if (!input.customCode && !input.expiresAt) {

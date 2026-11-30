@@ -13,14 +13,12 @@ export default function RouteError({ error, reset }: { error: Error & { digest?:
 
   return (
     <div className="result-page">
-      <div>
-        <div className="result-page__code" aria-hidden="true">
-          500
-        </div>
-        <h1>Something went wrong</h1>
+      <div className="container">
+        <p className="kicker">Error 500</p>
+        <h1>Something went wrong.</h1>
         <p>An unexpected error stopped this page from loading. Try again, if it keeps happening, let us know.</p>
         {error.digest && (
-          <p style={{ marginTop: 12, fontSize: 13, opacity: 0.7 }}>
+          <p className="result-page__ref">
             Reference: <code className="mono">{error.digest}</code>
           </p>
         )}

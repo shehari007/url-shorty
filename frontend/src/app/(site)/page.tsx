@@ -1,16 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Faq } from '@/components/Faq';
-import {
-  BarChartOutlined,
-  CloudOutlined,
-  GlobalOutlined,
-  QrcodeOutlined,
-  RocketOutlined,
-  SafetyCertificateOutlined,
-  ThunderboltOutlined,
-} from '@/components/icons';
-import { Reveal } from '@/components/motion/Reveal';
 import { Shortener } from '@/components/Shortener';
 import { StatsBand } from '@/components/StatsBand';
 import { fetchFromServer } from '@/lib/api';
@@ -31,45 +21,53 @@ export const metadata: Metadata = {
 // Statistics are re-fetched at most once a minute. The shell stays static.
 export const revalidate = 60;
 
-/** Each feature gets its own accent so the grid reads as a colourful set. */
 const FEATURES = [
   {
-    icon: <ThunderboltOutlined />,
-    accent: 'blue',
     title: 'Instant, no signup',
     body: 'Paste a link, press Shorten, done. No account, no email confirmation, no paywall on the basics.',
   },
   {
-    icon: <BarChartOutlined />,
-    accent: 'cyan',
     title: 'Analytics that mean something',
     body: 'Total and unique clicks, daily trends, referrers, countries and device split, with bot traffic separated out.',
   },
   {
-    icon: <QrcodeOutlined />,
-    accent: 'emerald',
     title: 'QR codes built in',
-    body: 'Every link gets a downloadable, print-ready PNG QR code. Ideal for posters, packaging and slide decks.',
+    body: 'Every link gets a downloadable, print-ready QR code for posters, packaging and slides.',
   },
   {
-    icon: <SafetyCertificateOutlined />,
-    accent: 'amber',
     title: 'Actively moderated',
-    body: 'Destinations are screened on creation, abuse reports are reviewed, and malicious links are taken offline fast.',
+    body: 'Destinations are screened when a link is made and re-checked while it is in use. Abuse reports reach a human.',
   },
   {
-    icon: <GlobalOutlined />,
-    accent: 'rose',
     title: 'Fast everywhere',
-    body: 'Redirects resolve in milliseconds, wherever the person clicking happens to be in the world.',
+    body: 'Redirects resolve in milliseconds, wherever the person clicking happens to be.',
   },
   {
-    icon: <CloudOutlined />,
-    accent: 'violet',
     title: 'Open source',
     body: 'The whole stack is MIT licensed and on GitHub. Read it, audit it, or run your own copy.',
   },
 ] as const;
+
+/** What happens to a link between being created and being clicked. */
+const SAFETY = [
+  {
+    stage: 'At creation',
+    body: 'The destination is checked against our blocklist and live phishing and malware feeds. Private and internal addresses are refused outright.',
+  },
+  {
+    stage: 'While it is live',
+    body: 'Links in use are re-scanned on a schedule, so a page that turns malicious after it was shortened is taken down without anyone having to notice.',
+  },
+  {
+    stage: 'When reported',
+    body: 'A report triggers an immediate re-check. Confirmed threats stop redirecting at once; everything else is reviewed by a moderator.',
+  },
+] as const;
+
+/** Shown in the hero as a worked example. The domain is a reserved example domain. */
+const EXAMPLE_LONG =
+  'https://shop.example.com/collections/summer-2026/linen-overshirt-natural?variant=40211&utm_source=newsletter&utm_medium=email&utm_campaign=june-drop';
+const EXAMPLE_CODE = 'k3P9xa';
 
 const STEPS = [
   {
@@ -105,7 +103,7 @@ const FAQ = [
   },
   {
     q: 'What happens to malicious links?',
-    a: 'Destinations are checked against a blocklist when a link is created. Anyone can report a link, and links crossing our report threshold are taken offline automatically pending review.',
+    a: 'Destinations are checked against our blocklist and live phishing and malware feeds when a link is created, and re-checked while the link is in use. Anyone can report a link: confirmed threats are taken offline at once, and links crossing our report threshold are disabled pending review.',
   },
   {
     q: 'Can I get analytics for a link someone else made?',
@@ -178,69 +176,77 @@ export default async function HomePage() {
     },
   ];
 
+  const exampleShort = `${shortDomain}/${EXAMPLE_CODE}`;
+  const saved = EXAMPLE_LONG.length - `https://${exampleShort}`.length;
+
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(graph) }} />
 
       {/* ------------------------------ hero ------------------------------ */}
       <section className="hero">
-        <div className="hero__glow hero__glow--1" aria-hidden="true" />
-        <div className="hero__glow hero__glow--2" aria-hidden="true" />
-        <div className="hero__glow hero__glow--3" aria-hidden="true" />
+        <div className="container hero__grid">
+          <div className="hero__lead">
+            <p className="kicker">URL shortener · free · open source</p>
+            <h1 className="hero__title">
+              Long links,
+              <br />
+              made short<span className="hero__stop">.</span>
+            </h1>
+            <p className="hero__lede">
+              Turn unwieldy URLs into clean <span className="mono">{shortDomain}</span> links, then see who clicked,
+              from where, and when. QR code included. No account needed.
+            </p>
 
-        <div className="container-narrow">
-          <span className="hero__badge">
-            <b>
-              <span className="live-dot" aria-hidden="true" />
-              Live
-            </b>
-            <RocketOutlined aria-hidden="true" /> Free and open source, no signup
-          </span>
+            <Shortener />
 
-          <h1 className="hero__title">
-            Shorten your links.
-            <br />
-            <em>Understand your clicks.</em>
-          </h1>
-
-          <p className="hero__subtitle">
-            Turn long, unwieldy URLs into clean <strong>{shortDomain}</strong> links in one click, then track every
-            visit with real analytics, QR codes and geographic breakdowns. Free, forever.
-          </p>
-
-          <Shortener />
-
-          <div className="hero__trust">
-            <span>
-              <span className="tick" aria-hidden="true">
-                ✓
-              </span>
-              No account needed
-            </span>
-            <span>
-              <span className="tick" aria-hidden="true">
-                ✓
-              </span>
-              No tracking cookies
-            </span>
-            <span>
-              <span className="tick" aria-hidden="true">
-                ✓
-              </span>
-              Unlimited links
-            </span>
+            <p className="hero__note">
+              By shortening a link you agree to the <Link href="/terms">Terms</Link> and{' '}
+              <Link href="/privacy">Privacy Policy</Link>.
+            </p>
           </div>
 
-          <p className="hero__note">
-            By shortening a link you agree to our <Link href="/terms">Terms of Service</Link> and{' '}
-            <Link href="/privacy">Privacy Policy</Link>.
-          </p>
+          <figure className="specimen" aria-label="Example of a shortened link">
+            <div className="specimen__row">
+              <span className="specimen__label">Before</span>
+              <span className="specimen__count tabular">{EXAMPLE_LONG.length} chars</span>
+            </div>
+            <p className="specimen__long">{EXAMPLE_LONG}</p>
+
+            <div className="specimen__cut" aria-hidden="true">
+              <span>−{saved}</span>
+            </div>
+
+            <div className="specimen__row">
+              <span className="specimen__label">After</span>
+              <span className="specimen__count tabular">{`https://${exampleShort}`.length} chars</span>
+            </div>
+            <p className="specimen__short">
+              {shortDomain}/<b>{EXAMPLE_CODE}</b>
+            </p>
+
+            <dl className="specimen__facts">
+              <div>
+                <dt>QR code</dt>
+                <dd>Included</dd>
+              </div>
+              <div>
+                <dt>Analytics</dt>
+                <dd>Public, aggregate</dd>
+              </div>
+              <div>
+                <dt>Expires</dt>
+                <dd>Never</dd>
+              </div>
+            </dl>
+            <figcaption className="specimen__caption">Example. Your link gets its own random code.</figcaption>
+          </figure>
         </div>
       </section>
 
       {/* ----------------------------- stats ------------------------------ */}
       {totals && (
-        <section className="section" aria-labelledby="stats-heading" style={{ paddingBlock: '8px 40px' }}>
+        <section className="stats" aria-labelledby="stats-heading">
           <div className="container">
             <h2 id="stats-heading" className="sr-only">
               Platform statistics
@@ -252,85 +258,97 @@ export default async function HomePage() {
 
       {/* ---------------------------- features ---------------------------- */}
       <section className="section" id="features" aria-labelledby="features-heading">
-        <div className="container">
-          <Reveal className="section__head">
-            <span className="section__eyebrow">Features</span>
+        <div className="container section__grid">
+          <header className="section__head">
+            <p className="kicker">Features</p>
             <h2 id="features-heading" className="section__title">
-              Everything you need from a link shortener
+              Everything a link shortener should do.
             </h2>
-            <p className="section__subtitle">
-              Not just a shorter URL. The numbers behind it, and the safety work that keeps the domain trustworthy.
-            </p>
-          </Reveal>
+            <p className="section__lede">And the safety work that keeps the domain worth trusting.</p>
+          </header>
 
-          {/* Six cards on a fixed 3-column grid, so the last row is never ragged. */}
-          <div className="grid grid-3">
+          <ol className="index-list">
             {FEATURES.map((feature, index) => (
-              <Reveal key={feature.title} delay={(index % 3) * 90} as="article">
-                <article
-                  className="feature-card"
-                  style={
-                    {
-                      '--accent': `var(--a-${feature.accent})`,
-                      '--accent-bg': `var(--a-${feature.accent}-bg)`,
-                    } as React.CSSProperties
-                  }
-                >
-                  <div className="feature-card__icon" aria-hidden="true">
-                    {feature.icon}
-                  </div>
-                  <h3>{feature.title}</h3>
-                  <p>{feature.body}</p>
-                </article>
-              </Reveal>
+              <li key={feature.title}>
+                <span className="index-list__num" aria-hidden="true">
+                  {String(index + 1).padStart(2, '0')}
+                </span>
+                <h3 className="index-list__title">{feature.title}</h3>
+                <p className="index-list__body">{feature.body}</p>
+              </li>
             ))}
-          </div>
+          </ol>
+        </div>
+      </section>
+
+      {/* ----------------------------- safety ----------------------------- */}
+      <section className="band" aria-labelledby="safety-heading">
+        <div className="container section__grid">
+          <header className="section__head">
+            <p className="kicker">Trust and safety</p>
+            <h2 id="safety-heading" className="section__title">
+              A short link hides where it goes. So we check.
+            </h2>
+            <p className="section__lede">
+              Shorteners are a favourite tool for phishing. Every Shorty link is screened three times over.
+            </p>
+          </header>
+
+          <ol className="checks">
+            {SAFETY.map((item, index) => (
+              <li key={item.stage}>
+                <span className="checks__num" aria-hidden="true">
+                  {String(index + 1).padStart(2, '0')}
+                </span>
+                <h3 className="checks__stage">{item.stage}</h3>
+                <p className="checks__body">{item.body}</p>
+              </li>
+            ))}
+          </ol>
+          <p className="band__cta">
+            Seen a Shorty link being abused? <Link href="/report">Report it</Link>.
+          </p>
         </div>
       </section>
 
       {/* -------------------------- how it works -------------------------- */}
       <section className="section" id="how-it-works" aria-labelledby="how-heading">
         <div className="container">
-          <Reveal className="section__head">
-            <span className="section__eyebrow">How it works</span>
+          <header className="section__head section__head--inline">
+            <p className="kicker">How it works</p>
             <h2 id="how-heading" className="section__title">
-              Three steps, about ten seconds
+              Three steps, about ten seconds.
             </h2>
-            <p className="section__subtitle">No configuration, no onboarding flow, no credit card.</p>
-          </Reveal>
+          </header>
 
-          <div className="steps">
+          <ol className="steps">
             {STEPS.map((step, index) => (
-              <Reveal key={step.title} delay={index * 110} as="article">
-                <article className="step">
-                  <span className="step__number" aria-hidden="true">
-                    {index + 1}
-                  </span>
-                  <h3>{step.title}</h3>
-                  <p>{step.body}</p>
-                </article>
-              </Reveal>
+              <li className="step" key={step.title}>
+                <span className="step__num" aria-hidden="true">
+                  {index + 1}
+                </span>
+                <h3 className="step__title">{step.title}</h3>
+                <p className="step__body">{step.body}</p>
+              </li>
             ))}
-          </div>
+          </ol>
         </div>
       </section>
 
       {/* ------------------------------- faq ------------------------------ */}
-      <section className="section" id="faq" aria-labelledby="faq-heading">
-        <div className="container-narrow">
-          <Reveal className="section__head">
-            <span className="section__eyebrow">FAQ</span>
+      <section className="section section--ruled" id="faq" aria-labelledby="faq-heading">
+        <div className="container section__grid">
+          <header className="section__head">
+            <p className="kicker">FAQ</p>
             <h2 id="faq-heading" className="section__title">
-              Frequently asked questions
+              Questions, answered.
             </h2>
-            <p className="section__subtitle">
-              Still stuck? <Link href="/contact">Send us a message</Link>, we read everything.
+            <p className="section__lede">
+              Something else? <Link href="/contact">Send us a message</Link>. We read everything.
             </p>
-          </Reveal>
+          </header>
 
-          <Reveal>
-            <Faq items={FAQ} />
-          </Reveal>
+          <Faq items={FAQ} />
         </div>
       </section>
     </>

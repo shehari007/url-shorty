@@ -6,12 +6,48 @@ export const size = { width: 1200, height: 630 };
 export const contentType = 'image/png';
 
 /**
- * Social preview card, rendered at build time by Satori.
+ * Social preview card, rendered at build time by Satori. Same layout as
+ * `scripts/generate-og.mjs` (which writes the static `public/og.png`), but with
+ * this deployment's short domain.
  *
- * Only system fonts and inline SVG are used. Satori supports a subset of CSS
- * (flexbox only, no grid), so the layout here is deliberately simple.
+ * The brand fonts are fetched once at build. If that fails (an offline build),
+ * Satori's bundled font is used instead, so the build never breaks over it.
  */
-export default function OpengraphImage() {
+
+/** A UA old enough that Google Fonts serves woff, which Satori reads (woff2 it does not). */
+const LEGACY_UA =
+  'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_6_8) AppleWebKit/534.57.2 (KHTML, like Gecko) Version/5.1.7 Safari/534.57.2';
+
+async function loadFont(family: string, weight: number): Promise<ArrayBuffer | null> {
+  try {
+    const css = await fetch(`https://fonts.googleapis.com/css2?family=${family}:wght@${weight}`, {
+      headers: { 'User-Agent': LEGACY_UA },
+    }).then((response) => response.text());
+    const url = css.match(/https:\/\/fonts\.gstatic\.com[^)]+/)?.[0];
+    return url ? await fetch(url).then((response) => response.arrayBuffer()) : null;
+  } catch {
+    return null;
+  }
+}
+
+const C = { paper: '#F5F3EE', ink: '#16150F', ink3: '#6B675D', signal: '#C03C17' };
+const LONG_URL = 'https://shop.example.com/collections/summer-2026/linen-overshirt-natural?variant=40211&utm_source=newsletter';
+
+export default async function OpengraphImage() {
+  const [display, mono, monoBold] = await Promise.all([
+    loadFont('Schibsted+Grotesk', 800),
+    loadFont('IBM+Plex+Mono', 500),
+    loadFont('IBM+Plex+Mono', 600),
+  ]);
+
+  const fonts = [
+    display && { name: 'Schibsted Grotesk', data: display, weight: 800 as const, style: 'normal' as const },
+    mono && { name: 'IBM Plex Mono', data: mono, weight: 500 as const, style: 'normal' as const },
+    monoBold && { name: 'IBM Plex Mono', data: monoBold, weight: 600 as const, style: 'normal' as const },
+  ].filter((font): font is NonNullable<typeof font> => Boolean(font));
+
+  const monoStyle = { display: 'flex', fontFamily: 'IBM Plex Mono', fontWeight: 500 } as const;
+
   return new ImageResponse(
     (
       <div
@@ -22,81 +58,43 @@ export default function OpengraphImage() {
           flexDirection: 'column',
           justifyContent: 'space-between',
           padding: 72,
-          background: 'linear-gradient(135deg, #0B1020 0%, #12203B 55%, #0B2B33 100%)',
-          color: '#F8FAFC',
-          fontFamily: 'system-ui, sans-serif',
+          background: C.paper,
+          color: C.ink,
+          fontFamily: 'Schibsted Grotesk',
         }}
       >
-        {/* Brand row */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: 20 }}>
-          {/*
-            Inline SVG rather than an emoji: Satori resolves emoji through a
-            remote font provider, which would make the build depend on network
-            access. This renders identically everywhere.
-          */}
-          <svg width="76" height="76" viewBox="0 0 48 48" fill="none">
-            <defs>
-              <linearGradient id="ogBadge" x1="0" y1="0" x2="48" y2="48" gradientUnits="userSpaceOnUse">
-                <stop stopColor="#2563EB" />
-                <stop offset="0.5" stopColor="#06B6D4" />
-                <stop offset="1" stopColor="#10B981" />
-              </linearGradient>
-            </defs>
-            <rect width="48" height="48" rx="13" fill="url(#ogBadge)" />
-            <g stroke="#fff" strokeWidth="3.6" strokeLinecap="round" fill="none">
-              <path d="M20.4 27.6 27.6 20.4" />
-              <path d="M18.6 22.2 16.2 24.6a5.1 5.1 0 0 0 7.2 7.2l2.4-2.4" />
-              <path d="M29.4 25.8l2.4-2.4a5.1 5.1 0 0 0-7.2-7.2l-2.4 2.4" />
-            </g>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
+          <svg width="52" height="52" viewBox="0 0 32 32" fill="none">
+            <rect width="32" height="32" rx="7" fill={C.ink} />
+            <path d="M18.8 7.2 12.2 24.8" stroke={C.paper} strokeWidth="3.4" strokeLinecap="round" />
+            <circle cx="22.2" cy="22.6" r="2.6" fill="#E8491D" />
           </svg>
-          <div style={{ fontSize: 40, fontWeight: 700, letterSpacing: -1 }}>{SITE.fullName}</div>
+          <div style={{ display: 'flex', fontSize: 34, fontWeight: 800, letterSpacing: -1 }}>Shorty</div>
+          <div style={{ ...monoStyle, fontSize: 18, color: C.ink3, letterSpacing: 2, marginTop: 6 }}>URL</div>
+          <div style={{ ...monoStyle, marginLeft: 'auto', fontSize: 22, color: C.ink3 }}>{shortDomain}</div>
         </div>
 
-        {/* Headline */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
-          <div style={{ fontSize: 74, fontWeight: 800, lineHeight: 1.05, letterSpacing: -2.5, maxWidth: 930 }}>
-            Shorten your links.
-          </div>
-          <div
-            style={{
-              fontSize: 74,
-              fontWeight: 800,
-              lineHeight: 1.05,
-              letterSpacing: -2.5,
-              background: 'linear-gradient(90deg, #60A5FA 0%, #22D3EE 50%, #34D399 100%)',
-              backgroundClip: 'text',
-              color: 'transparent',
-            }}
-          >
-            Understand your clicks.
-          </div>
-          <div style={{ fontSize: 30, color: '#94A3B8', marginTop: 10, maxWidth: 900 }}>
-            Free QR codes, real click analytics, and no signup.
+        <div style={{ display: 'flex', flexDirection: 'column', fontSize: 112, fontWeight: 800, lineHeight: 0.94, letterSpacing: -5 }}>
+          <div style={{ display: 'flex' }}>Long links,</div>
+          <div style={{ display: 'flex' }}>
+            made short<span style={{ color: C.signal }}>.</span>
           </div>
         </div>
 
-        {/* Footer chips */}
-        <div style={{ display: 'flex', gap: 14, alignItems: 'center' }}>
-          {['Free forever', 'No account', 'Open source'].map((chip) => (
-            <div
-              key={chip}
-              style={{
-                display: 'flex',
-                fontSize: 24,
-                padding: '12px 24px',
-                borderRadius: 999,
-                background: 'rgba(148,163,184,0.14)',
-                border: '1px solid rgba(148,163,184,0.28)',
-                color: '#CBD5E1',
-              }}
-            >
-              {chip}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 14, paddingTop: 22, borderTop: `2px solid ${C.ink}` }}>
+          <div style={{ ...monoStyle, fontSize: 19, color: C.ink3, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+            {LONG_URL}
+          </div>
+          <div style={{ display: 'flex', alignItems: 'center' }}>
+            <div style={{ ...monoStyle, fontSize: 38 }}>{shortDomain}/</div>
+            <div style={{ ...monoStyle, fontSize: 38, fontWeight: 600, color: C.signal }}>k3P9xa</div>
+            <div style={{ ...monoStyle, marginLeft: 'auto', fontSize: 16, color: C.ink3, letterSpacing: 1.5 }}>
+              FREE · QR CODES · CLICK ANALYTICS · OPEN SOURCE
             </div>
-          ))}
-          <div style={{ display: 'flex', marginLeft: 'auto', fontSize: 26, color: '#64748B' }}>{shortDomain}</div>
+          </div>
         </div>
       </div>
     ),
-    size,
+    { ...size, fonts },
   );
 }

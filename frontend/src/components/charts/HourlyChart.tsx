@@ -10,13 +10,13 @@ import { useThemeMode } from '@/theme/ThemeProvider';
 export function HourlyChart({ data, height = 190 }: { data: { hour: number; visits: number }[]; height?: number }) {
   const { mode } = useThemeMode();
 
-  const base = mode === 'dark' ? '#273246' : '#e3e8f0';
-  const peakColor = mode === 'dark' ? '#22d3ee' : '#0891b2';
-  const activeColor = mode === 'dark' ? '#60a5fa' : '#2563eb';
-  const axis = mode === 'dark' ? '#8492b0' : '#64748b';
-  const surface = mode === 'dark' ? '#18202f' : '#ffffff';
-  const border = mode === 'dark' ? '#273246' : '#e3e8f0';
-  const text = mode === 'dark' ? '#eef4ff' : '#0f172a';
+  const base = mode === 'dark' ? '#302e28' : '#e2ded4';
+  const peakColor = mode === 'dark' ? '#e8673d' : '#c03c17';
+  const activeColor = mode === 'dark' ? '#8f8a7e' : '#6b675d';
+  const axis = mode === 'dark' ? '#8f8a7e' : '#6b675d';
+  const surface = mode === 'dark' ? '#1a1915' : '#fcfbf8';
+  const border = mode === 'dark' ? '#302e28' : '#d8d4c9';
+  const text = mode === 'dark' ? '#f2efe7' : '#16150f';
 
   const peak = data.reduce((best, current) => (current.visits > best.visits ? current : best), data[0] ?? { hour: 0, visits: 0 });
   const hasTraffic = data.some((point) => point.visits > 0);

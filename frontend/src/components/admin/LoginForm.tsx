@@ -77,7 +77,7 @@ export function LoginForm() {
       {/* Brand panel, hidden on narrow screens. */}
       <aside className="login__aside">
         <Link href="/" className="brand" style={{ color: '#fff' }}>
-          <Logo size={36} />
+          <Logo size={36} inverse />
           <span className="brand__word" style={{ color: '#fff', fontSize: 18 }}>
             {SITE.fullName}
           </span>

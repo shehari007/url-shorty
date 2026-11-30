@@ -25,12 +25,12 @@ export interface PublicRoute {
 }
 
 export const PUBLIC_ROUTES: readonly PublicRoute[] = [
-  { path: '/', updated: '2026-07-26', changeFrequency: 'weekly', priority: 1 },
+  { path: '/', updated: '2026-11-30', changeFrequency: 'weekly', priority: 1 },
   { path: '/analytics', name: 'Link Analytics', updated: '2026-07-26', changeFrequency: 'monthly', priority: 0.9 },
-  { path: '/report', name: 'Report Abuse', updated: '2026-07-26', changeFrequency: 'yearly', priority: 0.7 },
+  { path: '/report', name: 'Report Abuse', updated: '2026-11-30', changeFrequency: 'yearly', priority: 0.7 },
   { path: '/contact', name: 'Contact', updated: '2026-07-26', changeFrequency: 'yearly', priority: 0.6 },
   { path: '/terms', name: 'Terms of Service', updated: '2026-07-26', changeFrequency: 'yearly', priority: 0.3 },
-  { path: '/privacy', name: 'Privacy Policy', updated: '2026-07-26', changeFrequency: 'yearly', priority: 0.3 },
+  { path: '/privacy', name: 'Privacy Policy', updated: '2026-11-30', changeFrequency: 'yearly', priority: 0.3 },
 ] as const;
 
 /** Absolute URL for a route. The home page has no trailing slash, matching its canonical. */

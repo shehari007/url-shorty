@@ -120,10 +120,17 @@ const SECTIONS = [
     id: 'sharing',
     title: 'Who we share it with',
     body: (
-      <p>
-        Nobody, other than the infrastructure providers needed to run the service, meaning our hosting platform and our
-        database provider, which process it on our behalf. We will disclose data if legally compelled to.
-      </p>
+      <>
+        <p>
+          Nobody, other than the infrastructure providers needed to run the service, meaning our hosting platform and
+          our database provider, which process it on our behalf. We will disclose data if legally compelled to.
+        </p>
+        <p>
+          To catch phishing and malware, the destination URLs of short links are checked against third-party threat
+          intelligence services (Google Safe Browsing, and URLhaus by abuse.ch). Only the destination URL is sent: never
+          your IP address, your email, or anything about the people who click.
+        </p>
+      </>
     ),
   },
   {
@@ -175,11 +182,10 @@ export default function PrivacyPage() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: jsonLd(pageGraph({ path: '/privacy', title: TITLE, description: DESCRIPTION })) }}
       />
-      <section className="page-hero" style={{ paddingBottom: 8 }}>
-        <div className="hero__glow hero__glow--2" aria-hidden="true" />
+      <section className="page-hero page-hero--doc">
         <div className="container">
-          <span className="section__eyebrow">Legal</span>
-          <h1 className="page-hero__title" style={{ maxWidth: '18ch' }}>
+          <p className="kicker">Legal</p>
+          <h1 className="page-hero__title">
             Privacy Policy
           </h1>
           <p className="page-hero__lede">
@@ -189,7 +195,7 @@ export default function PrivacyPage() {
         </div>
       </section>
 
-      <div className="container" style={{ paddingBottom: 40 }}>
+      <div className="container doc-wrap">
         <div className="doc">
           <nav className="doc__toc" aria-label="Contents">
             <h2>On this page</h2>
@@ -204,7 +210,7 @@ export default function PrivacyPage() {
             </ol>
           </nav>
 
-          <article className="doc__body surface-card">
+          <article className="doc__body">
             <div className="doc__meta">
               <span>Last updated: {UPDATED}</span>
               <span>Applies to: {shortDomain}</span>

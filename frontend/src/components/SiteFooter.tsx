@@ -1,11 +1,8 @@
 import Link from 'next/link';
-import { Logo } from './Logo';
 import { APP_VERSION, GITHUB_URL, RELEASE_URL, SITE, shortDomain } from '@/lib/config';
+import { Logo } from './Logo';
 
-/**
- * Server component, deliberately free of antd so it renders with zero
- * client-side JavaScript.
- */
+/** Server component: renders with zero client-side JavaScript. */
 
 const COLUMNS = [
   {
@@ -20,7 +17,7 @@ const COLUMNS = [
   {
     title: 'Support',
     links: [
-      { href: '/contact', label: 'Contact us' },
+      { href: '/contact', label: 'Contact' },
       { href: '/report', label: 'Report abuse' },
       { href: '/#faq', label: 'FAQ' },
     ],
@@ -39,20 +36,22 @@ export function SiteFooter() {
     <footer className="site-footer">
       <div className="container">
         <div className="site-footer__grid">
-          <div>
+          <div className="site-footer__about">
             <span className="brand">
-              <Logo size={32} />
-              <span className="brand__word">{SITE.fullName}</span>
+              <Logo size={26} />
+              <span className="brand__word">
+                Shorty<span className="brand__tld">url</span>
+              </span>
             </span>
-            <p className="site-footer__blurb">
-              A fast, free URL shortener with QR codes and real click analytics. Links are served from{' '}
-              <strong>{shortDomain}</strong>. No account, no tracking cookies.
+            <p>
+              Short links on <span className="mono">{shortDomain}</span>, with QR codes and click analytics. No
+              account, no tracking cookies, open source.
             </p>
           </div>
 
           {COLUMNS.map((column) => (
             <div key={column.title}>
-              <h4>{column.title}</h4>
+              <h2 className="site-footer__heading">{column.title}</h2>
               <nav className="site-footer__links" aria-label={column.title}>
                 {column.links.map((link) => (
                   <Link key={link.href + link.label} href={link.href}>
@@ -71,7 +70,7 @@ export function SiteFooter() {
 
         <div className="site-footer__bottom">
           <span>
-            © {new Date().getFullYear()} {SITE.fullName}. Open source under the MIT licence.
+            © {new Date().getFullYear()} {SITE.fullName}. MIT licence.
           </span>
           <span>
             Built by{' '}
@@ -79,13 +78,7 @@ export function SiteFooter() {
               {SITE.author}
             </a>{' '}
             ·{' '}
-            <a
-              className="site-footer__version"
-              href={RELEASE_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-              title={`Release notes for v${APP_VERSION}`}
-            >
+            <a href={RELEASE_URL} target="_blank" rel="noopener noreferrer" title={`Release notes for v${APP_VERSION}`}>
               v{APP_VERSION}
             </a>
           </span>

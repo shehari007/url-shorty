@@ -1,68 +1,35 @@
 /**
- * Brand mark.
+ * Brand mark: a path slash and a full stop on an ink tile. "/." reads as the
+ * end of a URL, which is the entire product: everything after the slash, kept
+ * short.
  *
- * A chain link inside a rounded badge, with an orbit ring for the "web" idea.
- * Drawn inline as SVG so it is crisp at any size, themeable, cacheable with the
- * HTML, and costs no extra network request.
- *
- * Pure SVG with no hooks, so it renders in Server Components too.
+ * Colours come from CSS classes (see `.logo` in globals.css) so the tile flips
+ * with the theme. `inverse` is for marks placed on an always-dark surface.
+ * Pure SVG with no hooks, so it renders in Server Components.
  */
-export function Logo({ size = 34, withRing = true }: { size?: number; withRing?: boolean }) {
+export function Logo({ size = 28, inverse = false }: { size?: number; inverse?: boolean }) {
   return (
     <svg
+      className={inverse ? 'logo logo--inverse' : 'logo'}
       width={size}
       height={size}
-      viewBox="0 0 48 48"
-      fill="none"
+      viewBox="0 0 32 32"
       xmlns="http://www.w3.org/2000/svg"
       role="img"
       aria-label="Shorty"
-      style={{ display: 'block', flexShrink: 0 }}
     >
-      <defs>
-        <linearGradient id="shortyBadge" x1="0" y1="0" x2="48" y2="48" gradientUnits="userSpaceOnUse">
-          <stop stopColor="#2563EB" />
-          <stop offset="0.5" stopColor="#06B6D4" />
-          <stop offset="1" stopColor="#10B981" />
-        </linearGradient>
-        <linearGradient id="shortyShine" x1="0" y1="0" x2="0" y2="48" gradientUnits="userSpaceOnUse">
-          <stop stopColor="#fff" stopOpacity="0.34" />
-          <stop offset="0.55" stopColor="#fff" stopOpacity="0" />
-        </linearGradient>
-      </defs>
-
-      <rect width="48" height="48" rx="13" fill="url(#shortyBadge)" />
-      <rect width="48" height="48" rx="13" fill="url(#shortyShine)" />
-
-      {/* Orbit ring: the "web" half of the mark. */}
-      {withRing && (
-        <ellipse
-          cx="24"
-          cy="24"
-          rx="16.5"
-          ry="7.5"
-          transform="rotate(-30 24 24)"
-          stroke="#fff"
-          strokeOpacity="0.42"
-          strokeWidth="1.6"
-        />
-      )}
-
-      {/* Two interlocking link halves. */}
-      <g stroke="#fff" strokeWidth="3.4" strokeLinecap="round" fill="none">
-        <path d="M20.4 27.6 27.6 20.4" />
-        <path d="M18.6 22.2 16.2 24.6a5.1 5.1 0 0 0 7.2 7.2l2.4-2.4" />
-        <path d="M29.4 25.8l2.4-2.4a5.1 5.1 0 0 0-7.2-7.2l-2.4 2.4" />
-      </g>
+      <rect className="logo__tile" width="32" height="32" rx="7" />
+      <path className="logo__slash" d="M18.8 7.2 12.2 24.8" strokeWidth="3.4" strokeLinecap="round" fill="none" />
+      <circle className="logo__dot" cx="22.2" cy="22.6" r="2.6" />
     </svg>
   );
 }
 
-/** Wordmark plus badge, used in the header, footer and login screen. */
-export function LogoLockup({ size = 34, textSize = 17 }: { size?: number; textSize?: number }) {
+/** Wordmark plus mark, used in the header, footer and admin screens. */
+export function LogoLockup({ size = 28, textSize = 17, inverse = false }: { size?: number; textSize?: number; inverse?: boolean }) {
   return (
     <>
-      <Logo size={size} />
+      <Logo size={size} inverse={inverse} />
       <span className="brand__word" style={{ fontSize: textSize }}>
         Shorty
       </span>

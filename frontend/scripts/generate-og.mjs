@@ -52,332 +52,86 @@ const h = (type, props = {}, ...children) => ({
   props: { ...props, ...(children.length ? { children: children.length === 1 ? children[0] : children } : {}) },
 });
 
-/* Brand palette, mirroring src/theme/tokens.ts. */
+/* Palette, mirroring the light theme in src/app/globals.css. */
 const C = {
-  ink: '#F8FAFC',
-  muted: '#94A3B8',
-  dim: '#64748B',
-  blue: '#60A5FA',
-  cyan: '#22D3EE',
-  emerald: '#34D399',
-  amber: '#FBBF24',
-  violet: '#A78BFA',
+  paper: '#F5F3EE',
+  raised: '#FCFBF8',
+  ink: '#16150F',
+  ink2: '#47443C',
+  ink3: '#6B675D',
+  rule: '#D8D4C9',
+  signal: '#C03C17',
 };
 
-const BRAND_GRADIENT = `linear-gradient(90deg, ${C.blue} 0%, ${C.cyan} 50%, ${C.emerald} 100%)`;
+const SHORT_DOMAIN = 'short.msyb.dev';
+const LONG_URL = 'https://shop.example.com/collections/summer-2026/linen-overshirt-natural?variant=40211&utm_source=newsletter';
 
-/** The gradient-on-a-rounded-square logo mark, matching the app icon. */
-const logoMark = (s) =>
+/** The "/." mark on an ink tile, matching src/app/icon.svg. */
+const mark = (s) =>
   h(
     'svg',
-    { width: s, height: s, viewBox: '0 0 48 48', fill: 'none' },
-    h(
-      'defs',
-      {},
-      h(
-        'linearGradient',
-        { id: 'mark', x1: '0', y1: '0', x2: '48', y2: '48', gradientUnits: 'userSpaceOnUse' },
-        h('stop', { stopColor: '#2563EB' }),
-        h('stop', { offset: '0.5', stopColor: '#06B6D4' }),
-        h('stop', { offset: '1', stopColor: '#10B981' }),
-      ),
-    ),
-    h('rect', { width: '48', height: '48', rx: '13', fill: 'url(#mark)' }),
-    h(
-      'g',
-      { stroke: '#fff', strokeWidth: '3.6', strokeLinecap: 'round', fill: 'none' },
-      h('path', { d: 'M20.4 27.6 27.6 20.4' }),
-      h('path', { d: 'M18.6 22.2 16.2 24.6a5.1 5.1 0 0 0 7.2 7.2l2.4-2.4' }),
-      h('path', { d: 'M29.4 25.8l2.4-2.4a5.1 5.1 0 0 0-7.2-7.2l-2.4 2.4' }),
-    ),
+    { width: s, height: s, viewBox: '0 0 32 32', fill: 'none' },
+    h('rect', { width: 32, height: 32, rx: 7, fill: C.ink }),
+    h('path', { d: 'M18.8 7.2 12.2 24.8', stroke: C.paper, strokeWidth: 3.4, strokeLinecap: 'round' }),
+    h('circle', { cx: 22.2, cy: 22.6, r: 2.6, fill: '#E8491D' }),
   );
 
-/**
- * Miniature analytics panel. Balances the composition against the headline and,
- * more usefully, shows the thing the headline is claiming rather than asserting
- * it: this is a shortener that reports back.
- */
-const analyticsPanel = () => {
-  const bars = [26, 38, 31, 52, 44, 61, 48, 70, 58, 66, 54, 74, 63, 80];
-  return h(
-    'div',
-    {
-      style: {
-        display: 'flex',
-        flexDirection: 'column',
-        width: 340,
-        padding: 22,
-        borderRadius: 20,
-        background: 'rgba(15,23,42,0.55)',
-        border: '1px solid rgba(148,163,184,0.18)',
-      },
-    },
-    h(
-      'div',
-      { style: { display: 'flex', alignItems: 'center', justifyContent: 'space-between' } },
-      h('div', { style: { fontSize: 17, color: C.dim, fontWeight: 600 } }, 'Last 30 days'),
-      h('div', { style: { fontSize: 17, color: C.emerald, fontWeight: 700 } }, '+18.4%'),
-    ),
-    h(
-      'div',
-      { style: { display: 'flex', alignItems: 'flex-end', gap: 9, marginTop: 12 } },
-      h('div', { style: { fontSize: 46, fontWeight: 800, color: C.ink, letterSpacing: -1.6, lineHeight: 1 } }, '12,480'),
-      h('div', { style: { fontSize: 19, color: C.muted, paddingBottom: 5 } }, 'clicks'),
-    ),
-    h(
-      'div',
-      { style: { display: 'flex', alignItems: 'flex-end', gap: 6, height: 84, marginTop: 18 } },
-      ...bars.map((height, i) =>
-        h('div', {
-          key: i,
-          style: {
-            width: 14,
-            height,
-            borderRadius: 4,
-            background: `linear-gradient(180deg, ${C.cyan} 0%, rgba(37,99,235,0.55) 100%)`,
-          },
-        }),
-      ),
-    ),
-    h('div', {
-      style: { width: '100%', height: 1, background: 'rgba(148,163,184,0.16)', marginTop: 20 },
-    }),
-    h(
-      'div',
-      { style: { display: 'flex', alignItems: 'center', gap: 18, marginTop: 16 } },
-      h(
-        'div',
-        { style: { display: 'flex', alignItems: 'center', gap: 9 } },
-        h('div', { style: { width: 8, height: 8, borderRadius: 999, background: C.blue } }),
-        h('div', { style: { fontSize: 17, color: '#CBD5E1' } }, '8,204 unique'),
-      ),
-      h(
-        'div',
-        { style: { display: 'flex', alignItems: 'center', gap: 9 } },
-        h('div', { style: { width: 8, height: 8, borderRadius: 999, background: C.amber } }),
-        h('div', { style: { fontSize: 17, color: '#CBD5E1' } }, 'bots filtered'),
-      ),
-    ),
-  );
-};
-
-/** A labelled dot. Colour-coded so the feature row reads as a set, not a list. */
-const chip = (color, label) =>
-  h(
-    'div',
-    {
-      style: {
-        display: 'flex',
-        alignItems: 'center',
-        gap: 11,
-        padding: '11px 20px',
-        borderRadius: 999,
-        background: 'rgba(148,163,184,0.07)',
-        border: '1px solid rgba(148,163,184,0.16)',
-      },
-    },
-    h('div', { style: { width: 10, height: 10, borderRadius: 999, background: color } }),
-    h('div', { style: { fontSize: 22, color: '#CBD5E1', fontWeight: 600 } }, label),
-  );
+const mono = (text, style = {}) =>
+  h('div', { style: { display: 'flex', fontFamily: 'IBM Plex Mono', fontWeight: 500, ...style } }, text);
 
 function card({ width, height }) {
+  const pad = Math.round(width * 0.06);
   return h(
     'div',
     {
       style: {
-        position: 'relative',
+        width,
+        height,
         display: 'flex',
         flexDirection: 'column',
-        width: '100%',
-        height: '100%',
-        background: 'linear-gradient(135deg, #070C18 0%, #0B1428 45%, #072027 100%)',
-        fontFamily: 'Inter',
+        justifyContent: 'space-between',
+        padding: pad,
+        background: C.paper,
+        color: C.ink,
+        fontFamily: 'Schibsted Grotesk',
       },
     },
-
-    /* Depth: two soft brand-coloured glows behind the content. */
-    h('div', {
-      style: {
-        position: 'absolute',
-        top: -220,
-        right: -140,
-        width: 720,
-        height: 720,
-        borderRadius: 999,
-        background: 'radial-gradient(circle, rgba(6,182,212,0.20) 0%, rgba(6,182,212,0) 68%)',
-      },
-    }),
-    h('div', {
-      style: {
-        position: 'absolute',
-        bottom: -300,
-        left: -180,
-        width: 760,
-        height: 760,
-        borderRadius: 999,
-        background: 'radial-gradient(circle, rgba(37,99,235,0.24) 0%, rgba(37,99,235,0) 68%)',
-      },
-    }),
-
-    /* Brand rule across the top edge. */
-    h('div', {
-      style: { position: 'absolute', top: 0, left: 0, width, height: 7, background: BRAND_GRADIENT },
-    }),
-
+    /* Brand row */
     h(
       'div',
-      {
-        style: {
-          display: 'flex',
-          flexDirection: 'column',
-          justifyContent: 'space-between',
-          width: '100%',
-          height: '100%',
-          padding: '58px 64px 60px',
-        },
-      },
-
-      /* Header */
+      { style: { display: 'flex', alignItems: 'center', gap: 16 } },
+      mark(52),
+      h('div', { style: { display: 'flex', fontSize: 34, fontWeight: 800, letterSpacing: -1 } }, 'Shorty'),
+      mono('URL', { fontSize: 18, color: C.ink3, letterSpacing: 2, marginTop: 6 }),
+      mono(SHORT_DOMAIN, { marginLeft: 'auto', fontSize: 22, color: C.ink3 }),
+    ),
+    /* Headline */
+    h(
+      'div',
+      { style: { display: 'flex', flexDirection: 'column', fontSize: 112, fontWeight: 800, lineHeight: 0.94, letterSpacing: -5 } },
+      h('div', { style: { display: 'flex' } }, 'Long links,'),
+      h('div', { style: { display: 'flex' } }, 'made short', h('span', { style: { color: C.signal } }, '.')),
+    ),
+    /* Specimen */
+    h(
+      'div',
+      { style: { display: 'flex', flexDirection: 'column', gap: 14, paddingTop: 22, borderTop: `2px solid ${C.ink}` } },
+      mono(LONG_URL, { fontSize: 19, color: C.ink3, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }),
       h(
         'div',
-        { style: { display: 'flex', alignItems: 'center', justifyContent: 'space-between' } },
-        h(
-          'div',
-          { style: { display: 'flex', alignItems: 'center', gap: 18 } },
-          logoMark(58),
-          h('div', { style: { fontSize: 35, fontWeight: 800, color: C.ink, letterSpacing: -0.8 } }, 'Shorty URL'),
-        ),
-        h(
-          'div',
-          {
-            style: {
-              display: 'flex',
-              fontSize: 20,
-              fontFamily: 'JetBrains Mono',
-              color: C.dim,
-              padding: '9px 18px',
-              borderRadius: 999,
-              border: '1px solid rgba(148,163,184,0.18)',
-            },
-          },
-          'github.com/shehari007/url-shorty',
-        ),
-      ),
-
-      /* Headline and before/after strip on the left, live-looking stats on the right */
-      h(
-        'div',
-        { style: { display: 'flex', alignItems: 'center', gap: 32 } },
-        h(
-          'div',
-          { style: { display: 'flex', flexDirection: 'column', width: 660 } },
-          h(
-            'div',
-            { style: { fontSize: 60, fontWeight: 800, color: C.ink, letterSpacing: -2.1, lineHeight: 1.05 } },
-            'Shorten links.',
-          ),
-          h(
-            'div',
-            {
-              /* alignSelf keeps the box tight to the glyphs, so the gradient runs
-                 across the words rather than across the whole column. */
-              style: {
-                display: 'flex',
-                alignSelf: 'flex-start',
-                fontSize: 60,
-                fontWeight: 800,
-                letterSpacing: -2.1,
-                lineHeight: 1.05,
-                background: BRAND_GRADIENT,
-                backgroundClip: 'text',
-                color: 'transparent',
-              },
-            },
-            'Know who clicks.',
-          ),
-          h(
-            'div',
-            { style: { fontSize: 23, color: C.muted, marginTop: 15, lineHeight: 1.42 } },
-            'Free and open source. QR codes, bot-filtered analytics, and a full moderation console.',
-          ),
-
-          /* The product, in one line: long in, short out. */
-          h(
-            'div',
-            { style: { display: 'flex', alignItems: 'center', gap: 16, marginTop: 30 } },
-            h(
-              'div',
-              {
-                style: {
-                  display: 'flex',
-                  fontSize: 17,
-                  fontFamily: 'JetBrains Mono',
-                  color: '#7D8CA6',
-                  whiteSpace: 'nowrap',
-                  flexShrink: 0,
-                  padding: '14px 20px',
-                  borderRadius: 13,
-                  background: 'rgba(148,163,184,0.07)',
-                  border: '1px solid rgba(148,163,184,0.16)',
-                },
-              },
-              'example.com/blog/post?utm=x',
-            ),
-            h(
-              'svg',
-              { width: '32', height: '20', viewBox: '0 0 32 20', fill: 'none' },
-              h('path', {
-                d: 'M2 10h26M21 3l7 7-7 7',
-                stroke: C.emerald,
-                strokeWidth: '2.6',
-                strokeLinecap: 'round',
-                strokeLinejoin: 'round',
-              }),
-            ),
-            h(
-              'div',
-              {
-                style: {
-                  display: 'flex',
-                  fontSize: 17,
-                  fontWeight: 700,
-                  fontFamily: 'JetBrains Mono',
-                  color: C.emerald,
-                  whiteSpace: 'nowrap',
-                  flexShrink: 0,
-                  padding: '14px 20px',
-                  borderRadius: 13,
-                  background: 'rgba(16,185,129,0.10)',
-                  border: '1px solid rgba(52,211,153,0.42)',
-                },
-              },
-              'short.msyb.dev/gMW7g',
-            ),
-          ),
-        ),
-        analyticsPanel(),
-      ),
-
-      /* Feature row */
-      h(
-        'div',
-        { style: { display: 'flex', alignItems: 'center', gap: 12 } },
-        chip(C.blue, 'No signup'),
-        chip(C.cyan, 'QR codes'),
-        chip(C.emerald, 'Real analytics'),
-        chip(C.amber, 'Abuse guard'),
-        chip(C.violet, 'MIT licensed'),
+        { style: { display: 'flex', alignItems: 'center', gap: 18 } },
+        mono(`${SHORT_DOMAIN}/`, { fontSize: 38, color: C.ink }),
+        mono('k3P9xa', { fontSize: 38, color: C.signal, fontWeight: 600, marginLeft: -18 }),
+        mono('FREE · QR CODES · CLICK ANALYTICS · OPEN SOURCE', { marginLeft: 'auto', fontSize: 16, color: C.ink3, letterSpacing: 1.5 }),
       ),
     ),
   );
 }
 
 const fonts = [
-  { name: 'Inter', data: await loadFont('Inter', 400, 'inter-400.woff'), weight: 400, style: 'normal' },
-  { name: 'Inter', data: await loadFont('Inter', 600, 'inter-600.woff'), weight: 600, style: 'normal' },
-  { name: 'Inter', data: await loadFont('Inter', 800, 'inter-800.woff'), weight: 800, style: 'normal' },
-  { name: 'JetBrains Mono', data: await loadFont('JetBrains+Mono', 500, 'jbmono-500.woff'), weight: 500, style: 'normal' },
-  { name: 'JetBrains Mono', data: await loadFont('JetBrains+Mono', 700, 'jbmono-700.woff'), weight: 700, style: 'normal' },
+  { name: 'Schibsted Grotesk', data: await loadFont('Schibsted+Grotesk', 800, 'schibsted-800.woff'), weight: 800, style: 'normal' },
+  { name: 'IBM Plex Mono', data: await loadFont('IBM+Plex+Mono', 500, 'plexmono-500.woff'), weight: 500, style: 'normal' },
+  { name: 'IBM Plex Mono', data: await loadFont('IBM+Plex+Mono', 600, 'plexmono-600.woff'), weight: 600, style: 'normal' },
 ];
 
 const targets = [

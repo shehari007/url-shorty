@@ -1,13 +1,9 @@
 'use client';
 
-import { CheckCircleOutlined, LinkOutlined, MailOutlined, SendOutlined } from '@ant-design/icons';
-import { App, Button, Form, Input, Result, Select } from 'antd';
-import Link from 'next/link';
-import { useState } from 'react';
+import { useState, type FormEvent } from 'react';
 import { ApiError, api } from '@/lib/api';
 import { shortDomain } from '@/lib/config';
-
-const { TextArea } = Input;
+import { EMAIL_PATTERN, Field, FormDone, controlProps } from './ui/Field';
 
 const REASONS = [
   { value: 'phishing', label: 'Phishing or credential theft' },
@@ -18,30 +14,55 @@ const REASONS = [
   { value: 'other', label: 'Something else' },
 ];
 
-interface Values {
-  email: string;
-  url: string;
-  reason: string;
-  detail: string;
+type Values = { url: string; reason: string; detail: string; email: string };
+type Errors = Partial<Record<keyof Values, string>>;
+
+const EMPTY: Values = { url: '', reason: 'phishing', detail: '', email: '' };
+
+function validate(values: Values): Errors {
+  const errors: Errors = {};
+  if (!values.url.trim()) errors.url = 'Enter the link you want to report.';
+  const detail = values.detail.trim();
+  if (!detail) errors.detail = 'Please describe the problem.';
+  else if (detail.length < 10) errors.detail = 'A little more detail helps us act faster (10+ characters).';
+  if (!values.email.trim()) errors.email = 'Enter your email.';
+  else if (!EMAIL_PATTERN.test(values.email.trim())) errors.email = 'Enter a valid email address.';
+  return errors;
 }
 
 export function ReportForm() {
-  const { message } = App.useApp();
-  const [form] = Form.useForm<Values>();
+  const [values, setValues] = useState<Values>(EMPTY);
+  const [errors, setErrors] = useState<Errors>({});
+  const [formError, setFormError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [done, setDone] = useState(false);
 
-  const submit = async (values: Values) => {
+  const set = (key: keyof Values) => (event: { target: { value: string } }) => {
+    setValues((current) => ({ ...current, [key]: event.target.value }));
+    if (errors[key]) setErrors((current) => ({ ...current, [key]: undefined }));
+  };
+
+  const submit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const found = validate(values);
+    setErrors(found);
+    setFormError(null);
+    const first = Object.keys(found)[0];
+    if (first) {
+      event.currentTarget.querySelector<HTMLElement>(`#report-${first}`)?.focus();
+      return;
+    }
+
     setLoading(true);
     try {
-      await api.submitReport(values);
-      form.resetFields();
+      await api.submitReport({ ...values, url: values.url.trim(), detail: values.detail.trim(), email: values.email.trim() });
+      setValues(EMPTY);
       setDone(true);
     } catch (error) {
       if (error instanceof ApiError && error.issues?.length) {
-        form.setFields(error.issues.map((issue) => ({ name: issue.path as keyof Values, errors: [issue.message] })));
+        setErrors(Object.fromEntries(error.issues.map((issue) => [issue.path, issue.message])) as Errors);
       }
-      message.error(error instanceof ApiError ? error.message : 'Could not submit your report. Please try again.');
+      setFormError(error instanceof ApiError ? error.message : 'Could not submit your report. Please try again.');
     } finally {
       setLoading(false);
     }
@@ -49,77 +70,91 @@ export function ReportForm() {
 
   if (done) {
     return (
-      <div className="panel">
-        <div>
-          <Result
-            status="success"
-            icon={<CheckCircleOutlined style={{ color: 'var(--success)' }} />}
-            title="Report received"
-            subTitle="Thank you. Our moderators review every report. If the link breaks our rules it will be taken offline, and links crossing our report threshold are disabled automatically in the meantime."
-            extra={[
-              <Button key="another" onClick={() => setDone(false)}>
-                Report another link
-              </Button>,
-              <Link key="home" href="/">
-                <Button type="primary">Back to home</Button>
-              </Link>,
-            ]}
-          />
-        </div>
-      </div>
+      <FormDone title="Report received" resetLabel="Report another link" onReset={() => setDone(false)}>
+        Thank you. The destination is checked against threat feeds straight away, and a moderator reviews every
+        report. Links that break our rules stop redirecting.
+      </FormDone>
     );
   }
 
   return (
-    <div className="panel">
-      <h2 className="panel__title">Report a link</h2>
+    <form className="panel" onSubmit={submit} noValidate aria-labelledby="report-title">
+      <h2 id="report-title" className="panel__title">
+        Report a link
+      </h2>
       <p className="panel__hint">The more detail you give, the faster we can act.</p>
-      <div>
-        <Form form={form} layout="vertical" size="large" onFinish={submit} requiredMark="optional" initialValues={{ reason: 'phishing' }}>
-          <Form.Item
-            name="url"
-            label="Shorty link to report"
-            rules={[{ required: true, message: 'Enter the link you want to report' }]}
-            extra={`Paste the full link, or just its code (the part after ${shortDomain}/).`}
-          >
-            <Input prefix={<LinkOutlined style={{ color: 'var(--text-muted)' }} />} placeholder={`https://${shortDomain}/abc123`} />
-          </Form.Item>
 
-          <Form.Item name="reason" label="What is wrong with it?" rules={[{ required: true, message: 'Choose a category' }]}>
-            <Select options={REASONS} />
-          </Form.Item>
+      <Field
+        id="report-url"
+        label="Shorty link"
+        error={errors.url}
+        hint={`The full link, or just the code after ${shortDomain}/`}
+      >
+        <input
+          {...controlProps('report-url', errors.url)}
+          className="input mono"
+          value={values.url}
+          onChange={set('url')}
+          placeholder={`https://${shortDomain}/abc123`}
+          autoComplete="off"
+          spellCheck={false}
+        />
+      </Field>
 
-          <Form.Item
-            name="detail"
-            label="Tell us what happened"
-            rules={[
-              { required: true, message: 'Please describe the problem' },
-              { min: 10, message: 'A little more detail helps us act faster (10+ characters)' },
-              { max: 500, message: 'Please keep this under 500 characters' },
-            ]}
-          >
-            <TextArea rows={5} showCount maxLength={500} placeholder="Describe what the link does and what you saw when you opened it." style={{ resize: 'none' }} />
-          </Form.Item>
+      <Field id="report-reason" label="What is wrong with it?">
+        <select {...controlProps('report-reason')} className="input select" value={values.reason} onChange={set('reason')}>
+          {REASONS.map((reason) => (
+            <option key={reason.value} value={reason.value}>
+              {reason.label}
+            </option>
+          ))}
+        </select>
+      </Field>
 
-          <Form.Item
-            name="email"
-            label="Your email"
-            rules={[
-              { required: true, message: 'Enter your email' },
-              { type: 'email', message: 'Enter a valid email address' },
-            ]}
-            extra="Only used to follow up on this report. Never shared or added to a mailing list."
-          >
-            <Input prefix={<MailOutlined style={{ color: 'var(--text-muted)' }} />} placeholder="you@example.com" autoComplete="email" />
-          </Form.Item>
+      <Field
+        id="report-detail"
+        label="What happened"
+        error={errors.detail}
+        hint={`${values.detail.length}/500`}
+      >
+        <textarea
+          {...controlProps('report-detail', errors.detail)}
+          className="input textarea"
+          rows={5}
+          maxLength={500}
+          value={values.detail}
+          onChange={set('detail')}
+          placeholder="What does the link do, and what did you see when you opened it?"
+        />
+      </Field>
 
-          <Form.Item style={{ marginBottom: 0 }}>
-            <Button type="primary" danger htmlType="submit" loading={loading} icon={<SendOutlined />} block size="large">
-              Submit report
-            </Button>
-          </Form.Item>
-        </Form>
-      </div>
-    </div>
+      <Field
+        id="report-email"
+        label="Your email"
+        error={errors.email}
+        hint="Only used to follow up on this report. Never shared."
+      >
+        <input
+          {...controlProps('report-email', errors.email)}
+          className="input"
+          type="email"
+          value={values.email}
+          onChange={set('email')}
+          placeholder="you@example.com"
+          autoComplete="email"
+        />
+      </Field>
+
+      {formError && (
+        <p className="form-error" role="alert">
+          {formError}
+        </p>
+      )}
+
+      <button type="submit" className="btn btn--primary btn--block btn--lg" aria-busy={loading} disabled={loading}>
+        {loading && <span className="spinner" aria-hidden="true" />}
+        {loading ? 'Submitting' : 'Submit report'}
+      </button>
+    </form>
   );
 }

@@ -1,24 +1,22 @@
 import { theme, type ThemeConfig } from 'antd';
 
 /**
- * Design tokens.
+ * Ant Design tokens for the admin console.
  *
- * The brand runs blue to cyan to emerald, a "connected web" palette rather than
- * a single flat hue. Accent colours below are used one-per-card so feature and
- * stat tiles read as a colourful set instead of a wall of one colour.
+ * They mirror the CSS variables in `app/globals.css` (paper, ink, one vermilion
+ * signal colour) so the console and the public site read as one product.
+ * Categorical chart colours are muted rather than neon so they sit on paper.
  */
 
 export const brand = {
-  primary: '#2563eb',
-  primaryDark: '#60a5fa',
-  gradient: 'linear-gradient(135deg, #2563eb 0%, #06b6d4 52%, #10b981 100%)',
-  gradientDark: 'linear-gradient(135deg, #60a5fa 0%, #22d3ee 52%, #34d399 100%)',
-  success: '#10b981',
-  successDark: '#34d399',
-  warning: '#f59e0b',
-  warningDark: '#fbbf24',
-  error: '#ef4444',
-  errorDark: '#f87171',
+  primary: '#c03c17',
+  primaryDark: '#e0603a',
+  success: '#1d7a4b',
+  successDark: '#4fc48b',
+  warning: '#9a6200',
+  warningDark: '#e3a23a',
+  error: '#b3261e',
+  errorDark: '#f07465',
 } as const;
 
 /** Per-tile accents. Ordered so adjacent cards never share a hue. */
@@ -26,15 +24,15 @@ export const accents = ['blue', 'cyan', 'emerald', 'amber', 'rose', 'violet'] as
 export type Accent = (typeof accents)[number];
 
 /** Chart series colours, distinguishable in both themes. */
-export const chartColors = ['#2563eb', '#06b6d4', '#10b981', '#f59e0b', '#ec4899', '#8b5cf6', '#f97316', '#14b8a6'];
+export const chartColors = ['#c03c17', '#2f5d8a', '#2b7471', '#9a6200', '#6b4f9a', '#b23a48', '#3b7a3a', '#6b675d'];
 
 const shared: ThemeConfig['token'] = {
   fontFamily:
     "var(--font-sans), ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif",
   fontFamilyCode: "var(--font-mono), ui-monospace, SFMono-Regular, Menlo, Consolas, monospace",
-  borderRadius: 12,
-  borderRadiusLG: 16,
-  borderRadiusSM: 8,
+  borderRadius: 6,
+  borderRadiusLG: 8,
+  borderRadiusSM: 4,
   wireframe: false,
   fontSize: 15,
   sizeStep: 4,
@@ -53,37 +51,37 @@ export const lightTheme: ThemeConfig = {
     colorWarning: brand.warning,
     colorError: brand.error,
     colorLink: brand.primary,
-    colorBgLayout: '#f5f7fb',
+    colorBgLayout: '#f5f3ee',
     colorBgContainer: '#ffffff',
     colorBgElevated: '#ffffff',
-    colorBorder: '#e3e8f0',
-    colorBorderSecondary: '#eef2f8',
-    colorText: '#0f172a',
-    colorTextSecondary: '#475569',
-    colorTextTertiary: '#64748b',
-    colorTextQuaternary: '#94a3b8',
-    boxShadowTertiary: '0 1px 2px rgba(15,23,42,.04), 0 4px 12px rgba(15,23,42,.05)',
+    colorBorder: '#d8d4c9',
+    colorBorderSecondary: '#e6e2d9',
+    colorText: '#16150f',
+    colorTextSecondary: '#47443c',
+    colorTextTertiary: '#6b675d',
+    colorTextQuaternary: '#9a958a',
+    boxShadowTertiary: '0 1px 2px rgba(22,21,15,.05)',
   },
   components: {
-    Layout: { headerBg: 'transparent', bodyBg: '#f5f7fb', footerBg: 'transparent', headerHeight: 68, siderBg: '#ffffff' },
-    Card: { borderRadiusLG: 18, paddingLG: 24 },
-    Button: { fontWeight: 600, primaryShadow: '0 8px 20px rgba(37,99,235,.24)' },
+    Layout: { headerBg: 'transparent', bodyBg: '#f5f3ee', footerBg: 'transparent', headerHeight: 68, siderBg: '#fcfbf8' },
+    Card: { borderRadiusLG: 8, paddingLG: 24 },
+    Button: { fontWeight: 600, primaryShadow: 'none' },
     Input: { paddingBlock: 9 },
     Menu: {
       itemBg: 'transparent',
       subMenuItemBg: 'transparent',
       horizontalItemSelectedColor: brand.primary,
       activeBarBorderWidth: 0,
-      itemSelectedBg: 'rgba(37,99,235,.09)',
-      itemHoverBg: 'rgba(37,99,235,.05)',
-      itemBorderRadius: 10,
+      itemSelectedBg: 'rgba(192,60,23,.09)',
+      itemHoverBg: 'rgba(22,21,15,.04)',
+      itemBorderRadius: 4,
       itemMarginInline: 8,
     },
-    Table: { headerBg: '#f8fafc', headerSplitColor: 'transparent', rowHoverBg: '#f8fafc', borderColor: '#eef2f8' },
+    Table: { headerBg: '#f0ede6', headerSplitColor: 'transparent', rowHoverBg: '#f5f3ee', borderColor: '#e6e2d9' },
     Statistic: { contentFontSize: 30 },
-    Tag: { defaultBg: '#f1f5f9', borderRadiusSM: 7 },
-    Segmented: { itemSelectedBg: '#ffffff' },
-    Tooltip: { colorBgSpotlight: '#0f172a' },
+    Tag: { defaultBg: '#ebe8e0', borderRadiusSM: 3 },
+    Segmented: { itemSelectedBg: '#fcfbf8' },
+    Tooltip: { colorBgSpotlight: '#16150f' },
   },
 };
 
@@ -97,35 +95,35 @@ export const darkTheme: ThemeConfig = {
     colorWarning: brand.warningDark,
     colorError: brand.errorDark,
     colorLink: brand.primaryDark,
-    colorBgLayout: '#080d1a',
-    colorBgContainer: '#101827',
-    colorBgElevated: '#18202f',
-    colorBorder: '#273246',
-    colorBorderSecondary: '#1c2536',
-    colorText: '#eef4ff',
-    colorTextSecondary: '#a3b1cc',
-    colorTextTertiary: '#8492b0',
-    colorTextQuaternary: '#64728f',
-    boxShadowTertiary: '0 1px 2px rgba(0,0,0,.3), 0 6px 18px rgba(0,0,0,.35)',
+    colorBgLayout: '#12110e',
+    colorBgContainer: '#1a1915',
+    colorBgElevated: '#22201b',
+    colorBorder: '#302e28',
+    colorBorderSecondary: '#24221e',
+    colorText: '#f2efe7',
+    colorTextSecondary: '#c0bbae',
+    colorTextTertiary: '#8f8a7e',
+    colorTextQuaternary: '#6e695f',
+    boxShadowTertiary: '0 1px 2px rgba(0,0,0,.4)',
   },
   components: {
-    Layout: { headerBg: 'transparent', bodyBg: '#080d1a', footerBg: 'transparent', headerHeight: 68, siderBg: '#101827' },
-    Card: { borderRadiusLG: 18, paddingLG: 24, colorBgContainer: '#101827' },
-    Button: { fontWeight: 600, primaryShadow: '0 8px 20px rgba(96,165,250,.2)' },
-    Input: { paddingBlock: 9, colorBgContainer: '#18202f' },
+    Layout: { headerBg: 'transparent', bodyBg: '#12110e', footerBg: 'transparent', headerHeight: 68, siderBg: '#1a1915' },
+    Card: { borderRadiusLG: 8, paddingLG: 24, colorBgContainer: '#1a1915' },
+    Button: { fontWeight: 600, primaryShadow: 'none' },
+    Input: { paddingBlock: 9, colorBgContainer: '#22201b' },
     Menu: {
       itemBg: 'transparent',
       subMenuItemBg: 'transparent',
       horizontalItemSelectedColor: brand.primaryDark,
       activeBarBorderWidth: 0,
-      itemSelectedBg: 'rgba(96,165,250,.14)',
-      itemHoverBg: 'rgba(96,165,250,.08)',
-      itemBorderRadius: 10,
+      itemSelectedBg: 'rgba(224,96,58,.16)',
+      itemHoverBg: 'rgba(242,239,231,.06)',
+      itemBorderRadius: 4,
       itemMarginInline: 8,
     },
-    Table: { headerBg: '#18202f', headerSplitColor: 'transparent', rowHoverBg: '#18202f', borderColor: '#1c2536' },
+    Table: { headerBg: '#22201b', headerSplitColor: 'transparent', rowHoverBg: '#22201b', borderColor: '#24221e' },
     Statistic: { contentFontSize: 30 },
-    Tag: { defaultBg: '#1c2536', borderRadiusSM: 7 },
-    Segmented: { itemSelectedBg: '#18202f' },
+    Tag: { defaultBg: '#24221e', borderRadiusSM: 3 },
+    Segmented: { itemSelectedBg: '#22201b' },
   },
 };

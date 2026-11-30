@@ -31,23 +31,24 @@
 
 ---
 
-## 🆕 What's new in v3.0.1
+## 🆕 What's new in v3.1.0
 
-A maintenance release — full detail in the [changelog](CHANGELOG.md#301--2026-08-17).
+Full detail in the [changelog](CHANGELOG.md#310--2026-11-30).
 
-- **Domain blocking is retroactive and covers subdomains.** Blocking a domain now takes
-  offline the links that already point at it, and one entry covers the apex, `www.` and
-  every subdomain.
-- **A round of security fixes**, including an admin account-enumeration oracle in the login
-  endpoint, a "revoke sessions" action that did not actually revoke sessions, CSRF
-  protection on the admin console, and several SSRF-guard bypasses. See the
-  [Security section of the changelog](CHANGELOG.md#security).
-- **First tests** (Vitest) covering the URL-safety guard and crypto helpers.
-- Repository docs: contributing guide, security policy, changelog, issue and PR templates.
+- **Automatic phishing and malware blocking.** With a Google Safe Browsing or URLhaus key
+  set, known-bad destinations are refused at creation, reported links are verified on the
+  spot, and a scheduled scan takes down live links that turn malicious later. Every
+  takedown is audited and reversible, with no moderator sign-in needed.
+- **A redesigned public site** with its own identity: paper and ink, editorial type,
+  monospace for every URL and figure, and a new logo and social card.
+- **Lighter pages.** Ant Design now loads only in the admin console, roughly halving the
+  JavaScript on public pages and shrinking their HTML 3–5×.
+
+Previous release: [v3.0.1](CHANGELOG.md#301--2026-08-17), a security and correctness pass.
 
 ## 📑 Contents
 
-[What's new](#-whats-new-in-v301) · [Why Shorty](#-why-shorty) · [Screenshots](#-screenshots) · [Features](#-features) · [Quick start](#-quick-start) · [Project layout](#-project-layout) · [Documentation](#-documentation) · [Roadmap](#-roadmap) · [Contributing](#-contributing) · [Security](#-security) · [FAQ](#-faq) · [Licence](#-licence)
+[What's new](#-whats-new-in-v310) · [Why Shorty](#-why-shorty) · [Screenshots](#-screenshots) · [Features](#-features) · [Quick start](#-quick-start) · [Project layout](#-project-layout) · [Documentation](#-documentation) · [Roadmap](#-roadmap) · [Contributing](#-contributing) · [Security](#-security) · [FAQ](#-faq) · [Licence](#-licence)
 
 ---
 
@@ -70,11 +71,11 @@ licensed**. No account is required to shorten a link, and there is no paywall on
 
 | Home | Link analytics |
 | :---: | :---: |
-| <img src="screenshots/home-light.webp" alt="Shorty URL home page: the shortener input, trust line and live platform statistics"> | <img src="screenshots/analytics.webp" alt="Link analytics page: look up any short link for its full click history"> |
+| <img src="screenshots/home-light.webp" alt="Shorty URL home page: headline, the shortener input, a before-and-after example link and live platform statistics"> | <img src="screenshots/analytics.webp" alt="Link analytics page: look up any short link for its full click history"> |
 
 | Abuse reporting | Dark theme |
 | :---: | :---: |
-| <img src="screenshots/report.webp" alt="Report a link form with an abuse category dropdown and details field"> | <img src="screenshots/home-dark.webp" alt="Feature grid in dark theme: no signup, analytics, QR codes, moderation, speed, open source"> |
+| <img src="screenshots/report.webp" alt="Report a link form with an abuse category dropdown and details field"> | <img src="screenshots/home-dark.webp" alt="Home page in dark theme: headline, shortener and before-and-after example link"> |
 
 > [!NOTE]
 > Admin console screenshots are still to come — see [Roadmap](#-roadmap). They need a

@@ -155,11 +155,10 @@ export default function TermsPage() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: jsonLd(pageGraph({ path: '/terms', title: TITLE, description: DESCRIPTION })) }}
       />
-      <section className="page-hero" style={{ paddingBottom: 8 }}>
-        <div className="hero__glow hero__glow--1" aria-hidden="true" />
+      <section className="page-hero page-hero--doc">
         <div className="container">
-          <span className="section__eyebrow">Legal</span>
-          <h1 className="page-hero__title" style={{ maxWidth: '18ch' }}>
+          <p className="kicker">Legal</p>
+          <h1 className="page-hero__title">
             Terms of Service
           </h1>
           <p className="page-hero__lede">
@@ -168,7 +167,7 @@ export default function TermsPage() {
         </div>
       </section>
 
-      <div className="container" style={{ paddingBottom: 40 }}>
+      <div className="container doc-wrap">
         <div className="doc">
           <nav className="doc__toc" aria-label="Contents">
             <h2>On this page</h2>
@@ -183,7 +182,7 @@ export default function TermsPage() {
             </ol>
           </nav>
 
-          <article className="doc__body surface-card">
+          <article className="doc__body">
             <div className="doc__meta">
               <span>Last updated: {UPDATED}</span>
               <span>Applies to: {shortDomain}</span>

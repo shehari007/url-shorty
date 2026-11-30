@@ -9,11 +9,12 @@ import { asyncHandler } from './lib/async-handler.js';
 import { sendOk } from './lib/http.js';
 import { logger } from './lib/logger.js';
 import { errorHandler, notFoundHandler } from './middleware/error-handler.js';
-import { redirectLimiter } from './middleware/rate-limit.js';
+import { apiLimiter, redirectLimiter } from './middleware/rate-limit.js';
 import { requestContext, requestLogger } from './middleware/request-context.js';
 import { contentLengthGuard, corsMiddleware, securityHeaders } from './middleware/security.js';
 import { validateParams } from './middleware/validate.js';
 import { handleRedirect } from './modules/redirect/controller.js';
+import { handleThreatScanCron } from './modules/threats/controller.js';
 import { apiRouter, legacyRouter } from './routes/index.js';
 
 const MAX_BODY_BYTES = 16 * 1024;
@@ -83,6 +84,9 @@ export function createApp(): Express {
   );
 
   /* ------------------------------ api ------------------------------------ */
+
+  // Scheduled threat-intel sweep. Bearer-authenticated, disabled without CRON_SECRET.
+  app.get('/api/cron/threat-scan', apiLimiter, asyncHandler(handleThreatScanCron));
 
   app.use('/api/v1', apiRouter);
   // v2 compatibility, the old single-action endpoint.

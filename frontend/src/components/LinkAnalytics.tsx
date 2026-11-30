@@ -1,78 +1,54 @@
 'use client';
 
-import {
-  BarChartOutlined,
-  CalendarOutlined,
-  DesktopOutlined,
-  EyeOutlined,
-  GlobalOutlined,
-  RobotOutlined,
-  SearchOutlined,
-  TeamOutlined,
-  ThunderboltOutlined,
-} from '@ant-design/icons';
-import { Alert, App, Card, Empty, Input, Progress, Tag, Typography } from 'antd';
+import dynamic from 'next/dynamic';
 import { useRouter } from 'next/navigation';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { ApiError, api } from '@/lib/api';
 import { shortDomain } from '@/lib/config';
 import { countryFlag, formatDateTime, fullNumber, prettyUrl } from '@/lib/format';
 import type { PublicLinkStats } from '@/lib/types';
-import { TrendChart } from './charts/TrendChart';
-import { CountUp } from './motion/CountUp';
-import { Reveal } from './motion/Reveal';
+import { PageHero } from './PageHero';
+import { AlertIcon, SearchIcon } from './ui/icons';
 
-const { Text } = Typography;
+/** Charting is only needed once a lookup returns, so it is not part of the page's initial JS. */
+const TrendChart = dynamic(() => import('./charts/TrendChart').then((module) => module.TrendChart), {
+  ssr: false,
+  loading: () => <div className="skeleton-block" style={{ height: 280 }} />,
+});
 
-const STATUS_TAG: Record<string, { color: string; label: string }> = {
-  active: { color: 'success', label: 'Active' },
-  expired: { color: 'warning', label: 'Expired' },
-  blocked: { color: 'error', label: 'Blocked' },
-  deleted: { color: 'default', label: 'Removed' },
-  not_found: { color: 'default', label: 'Unknown' },
+const STATUS: Record<string, { tone: 'ok' | 'warn' | 'bad' | 'neutral'; label: string }> = {
+  active: { tone: 'ok', label: 'Active' },
+  expired: { tone: 'warn', label: 'Expired' },
+  blocked: { tone: 'bad', label: 'Blocked' },
+  deleted: { tone: 'neutral', label: 'Removed' },
+  not_found: { tone: 'neutral', label: 'Unknown' },
 };
 
 const POINTS = [
-  {
-    icon: <ThunderboltOutlined />,
-    accent: 'blue',
-    title: 'Clicks and unique visitors',
-    body: 'Totals, today, this week, and a day-by-day trend across the last 30 days.',
-  },
-  {
-    icon: <GlobalOutlined />,
-    accent: 'cyan',
-    title: 'Where the traffic came from',
-    body: 'Referring sites, countries and device types, each ranked by share.',
-  },
-  {
-    icon: <RobotOutlined />,
-    accent: 'emerald',
-    title: 'Bots counted separately',
-    body: 'Crawlers and link previews are excluded, so the numbers reflect real people.',
-  },
+  { title: 'Clicks and unique visitors', body: 'Totals, today, this week, and a day-by-day trend across the last 30 days.' },
+  { title: 'Where the traffic came from', body: 'Referring sites, countries and device types, each ranked by share.' },
+  { title: 'Bots counted separately', body: 'Crawlers and link previews are excluded, so the numbers reflect real people.' },
 ] as const;
 
 export function LinkAnalytics() {
-  const { message } = App.useApp();
   const router = useRouter();
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
   const [data, setData] = useState<PublicLinkStats | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [searched, setSearched] = useState(false);
+  const [inputError, setInputError] = useState<string | null>(null);
 
   const lookup = useCallback(
     async (raw: string) => {
       const target = raw.trim();
       if (!target) {
-        message.warning('Paste a Shorty link to look up');
+        setInputError('Paste a Shorty link to look up.');
         return;
       }
 
       setLoading(true);
-      setSearched(true);
       setError(null);
+      setInputError(null);
 
       try {
         const result = await api.linkStats(target);
@@ -86,13 +62,13 @@ export function LinkAnalytics() {
         setLoading(false);
       }
     },
-    [message, router],
+    [router],
   );
 
   /**
-   * The `?url=` parameter is read from the location on mount rather than with
-   * useSearchParams, which would opt this page out of prerendering and leave
-   * the hero copy out of the served HTML.
+   * `?url=` is read from the location on mount rather than with useSearchParams,
+   * which would opt this page out of prerendering and leave the hero copy out of
+   * the served HTML.
    */
   useEffect(() => {
     const preset = new URLSearchParams(window.location.search).get('url');
@@ -104,255 +80,192 @@ export function LinkAnalytics() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const status = data ? (STATUS_TAG[data.link.status] ?? STATUS_TAG.not_found!) : null;
+  const onSubmit = (event: FormEvent) => {
+    event.preventDefault();
+    void lookup(input);
+  };
+
+  const status = data ? (STATUS[data.link.status] ?? STATUS.not_found!) : null;
 
   return (
     <>
-      {/* ------------------------------ hero ------------------------------ */}
-      <section className="page-hero">
-        <div className="hero__glow hero__glow--1" aria-hidden="true" />
-        <div className="hero__glow hero__glow--2" aria-hidden="true" />
-
-        <div className="container page-hero__inner">
-          <div className="page-hero__lead">
-            <span className="section__eyebrow">Analytics</span>
-            <h1 className="page-hero__title">See how any short link is really performing.</h1>
-            <p className="page-hero__lede">
-              Paste a <strong>{shortDomain}</strong> link to get its full click history. Aggregate statistics are
-              public for every Shorty link, so you can check one even if you did not create it.
-            </p>
-
-            <ul className="point-list">
-              {POINTS.map((point) => (
-                <li
-                  key={point.title}
-                  style={
-                    {
-                      '--accent': `var(--a-${point.accent})`,
-                      '--accent-bg': `var(--a-${point.accent}-bg)`,
-                    } as React.CSSProperties
-                  }
-                >
-                  <span className="point-list__icon" aria-hidden="true">
-                    {point.icon}
-                  </span>
-                  <span>
-                    <strong>{point.title}</strong>
-                    {point.body}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          </div>
-
-          <div className="page-hero__aside">
-            <div className="panel">
-              <h2 className="panel__title">Look up a link</h2>
-              <p className="panel__hint">Paste the full short URL, or just the code after the slash.</p>
-
-              <Input.Search
-                size="large"
+      <PageHero
+        eyebrow="Analytics"
+        title="See how any short link is really performing."
+        lede={
+          <>
+            Paste a <span className="mono">{shortDomain}</span> link to get its click history. Aggregate figures are
+            public for every Shorty link, so you can check one you did not create.
+          </>
+        }
+        points={POINTS}
+        aside={
+          <form className="panel" onSubmit={onSubmit} noValidate role="search" aria-labelledby="lookup-title">
+            <h2 id="lookup-title" className="panel__title">
+              Look up a link
+            </h2>
+            <p className="panel__hint">The full short URL, or just the code after the slash.</p>
+            <div className="lookup">
+              <label htmlFor="lookup-url" className="sr-only">
+                Shorty link to analyse
+              </label>
+              <input
+                id="lookup-url"
+                className="input mono"
                 value={input}
-                onChange={(event) => setInput(event.target.value)}
-                onSearch={(value) => void lookup(value)}
+                onChange={(event) => {
+                  setInput(event.target.value);
+                  setInputError(null);
+                }}
                 placeholder={`${shortDomain}/abc123`}
-                enterButton={<SearchOutlined />}
-                loading={loading}
-                allowClear
-                aria-label="Shorty link to analyse"
+                autoComplete="off"
+                spellCheck={false}
+                aria-invalid={inputError ? true : undefined}
+                aria-describedby="lookup-msg"
               />
-
-              <Text type="secondary" style={{ display: 'block', marginTop: 14, fontSize: 12.5, lineHeight: 1.6 }}>
-                Individual visitor details are never shown. Only totals and breakdowns are public.
-              </Text>
+              <button type="submit" className="btn btn--primary" aria-busy={loading} disabled={loading}>
+                {loading ? <span className="spinner" aria-hidden="true" /> : <SearchIcon />}
+                <span>Look up</span>
+              </button>
             </div>
-          </div>
-        </div>
-      </section>
+            <p id="lookup-msg" className={inputError ? 'field__error' : 'field__hint'}>
+              {inputError ?? 'Individual visitor details are never shown. Only totals and breakdowns are public.'}
+            </p>
+          </form>
+        }
+      />
 
-      {/* ----------------------------- results ---------------------------- */}
-      <div className="container" style={{ paddingBottom: 24 }}>
+      <div className="container results-wrap" aria-live="polite" aria-busy={loading}>
         {loading && (
           <div className="results" aria-hidden="true">
-            <div className="skeleton-block" style={{ height: 128 }} />
-            <div className="grid grid-4">
-              {[0, 1, 2, 3].map((i) => (
-                <div key={i} className="skeleton-block" style={{ height: 132 }} />
-              ))}
-            </div>
-            <div className="skeleton-block" style={{ height: 300 }} />
+            <div className="skeleton-block" style={{ height: 136 }} />
+            <div className="skeleton-block" style={{ height: 112 }} />
+            <div className="skeleton-block" style={{ height: 320 }} />
           </div>
         )}
 
         {!loading && error && (
-          <Alert type="error" showIcon title="We could not load that link" description={error} />
-        )}
-
-        {!loading && !error && searched && !data && (
-          <Card variant="borderless">
-            <Empty description="No results" />
-          </Card>
+          <div className="notice notice--bad" role="alert">
+            <AlertIcon />
+            <div>
+              <p className="notice__title">We could not load that link</p>
+              <p>{error}</p>
+            </div>
+          </div>
         )}
 
         {!loading && data && (
           <div className="results">
-            {/* ---------------------- link summary ---------------------- */}
-            <Reveal>
-              <Card variant="borderless">
-                <div className="row-between" style={{ marginBottom: 14 }}>
-                  <a
-                    href={data.link.shortUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="mono"
-                    style={{ fontSize: 20, fontWeight: 700, color: 'var(--brand-500)', wordBreak: 'break-all' }}
-                  >
+            <section className="card link-summary" aria-labelledby="summary-heading">
+              <div className="link-summary__head">
+                <h2 id="summary-heading" className="link-summary__url">
+                  <a href={data.link.shortUrl} target="_blank" rel="noopener noreferrer">
                     {data.link.shortUrl.replace(/^https?:\/\//, '')}
                   </a>
-                  {status && <Tag color={status.color}>{status.label}</Tag>}
+                </h2>
+                {status && <span className={`pill pill--${status.tone}`}>{status.label}</span>}
+              </div>
+
+              <dl className="summary-grid">
+                <div>
+                  <dt>Destination</dt>
+                  <dd className="mono truncate" title={data.link.destination}>
+                    {prettyUrl(data.link.destination, 60)}
+                  </dd>
                 </div>
+                <div>
+                  <dt>Created</dt>
+                  <dd>{formatDateTime(data.link.createdAt)}</dd>
+                </div>
+                <div>
+                  <dt>Last click</dt>
+                  <dd>{formatDateTime(data.link.lastClickedAt, 'Never clicked')}</dd>
+                </div>
+              </dl>
 
-                <div className="summary-grid">
+              {data.link.status === 'blocked' && (
+                <div className="notice notice--bad">
+                  <AlertIcon />
                   <div>
-                    <span className="summary-grid__cap">Destination</span>
-                    <span className="summary-grid__val truncate" title={data.link.destination}>
-                      {prettyUrl(data.link.destination, 60)}
-                    </span>
-                  </div>
-                  <div>
-                    <span className="summary-grid__cap">Created</span>
-                    <span className="summary-grid__val">{formatDateTime(data.link.createdAt)}</span>
-                  </div>
-                  <div>
-                    <span className="summary-grid__cap">Last click</span>
-                    <span className="summary-grid__val">{formatDateTime(data.link.lastClickedAt, 'Never clicked')}</span>
+                    <p className="notice__title">This link has been blocked</p>
+                    <p>It was disabled for abuse and no longer redirects.</p>
                   </div>
                 </div>
+              )}
+              {data.link.status === 'expired' && (
+                <div className="notice notice--warn">
+                  <AlertIcon />
+                  <div>
+                    <p className="notice__title">This link has expired</p>
+                    <p>It no longer redirects to its destination.</p>
+                  </div>
+                </div>
+              )}
+            </section>
 
-                {data.link.status === 'blocked' && (
-                  <Alert
-                    style={{ marginTop: 16 }}
-                    type="error"
-                    showIcon
-                    title="This link has been blocked"
-                    description="It was disabled after abuse reports and no longer redirects."
-                  />
-                )}
-                {data.link.status === 'expired' && (
-                  <Alert
-                    style={{ marginTop: 16 }}
-                    type="warning"
-                    showIcon
-                    title="This link has expired"
-                    description="It no longer redirects to its destination."
-                  />
-                )}
-              </Card>
-            </Reveal>
+            <dl className="figures figures--boxed">
+              <Figure label="Total clicks" value={data.totals.totalVisits} />
+              <Figure label="Unique visitors" value={data.totals.uniqueVisitors} />
+              <Figure label="Clicks today" value={data.totals.visitsToday} />
+              <Figure label="Last 7 days" value={data.totals.visitsLast7Days} />
+            </dl>
 
-            {/* -------------------------- totals ------------------------- */}
-            <div className="grid grid-4">
-              <Reveal delay={0}>
-                <Metric icon={<ThunderboltOutlined />} accent="blue" label="Total clicks" value={data.totals.totalVisits} />
-              </Reveal>
-              <Reveal delay={70}>
-                <Metric icon={<TeamOutlined />} accent="cyan" label="Unique visitors" value={data.totals.uniqueVisitors} />
-              </Reveal>
-              <Reveal delay={140}>
-                <Metric icon={<EyeOutlined />} accent="emerald" label="Clicks today" value={data.totals.visitsToday} />
-              </Reveal>
-              <Reveal delay={210}>
-                <Metric icon={<CalendarOutlined />} accent="amber" label="Last 7 days" value={data.totals.visitsLast7Days} />
-              </Reveal>
-            </div>
-
-            {/* -------------------- trend and devices -------------------- */}
             <div className="results__split">
-              <Reveal>
-                <Card
-                  variant="borderless"
-                  title={
-                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
-                      <BarChartOutlined style={{ color: 'var(--a-blue)' }} /> Clicks over 30 days
-                    </span>
-                  }
-                >
-                  {data.daily.length > 0 ? (
-                    <TrendChart
-                      data={data.daily.map((point) => ({ date: point.date, value: point.visits }))}
-                      label="Clicks"
-                      height={280}
-                    />
-                  ) : (
-                    <Empty description="No clicks recorded yet" image={Empty.PRESENTED_IMAGE_SIMPLE} />
-                  )}
-                </Card>
-              </Reveal>
-
-              <Reveal delay={90}>
-                <Card
-                  variant="borderless"
-                  title={
-                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
-                      <DesktopOutlined style={{ color: 'var(--a-violet)' }} /> Devices
-                    </span>
-                  }
-                >
-                  <ShareList
-                    rows={data.devices.map((row) => ({
-                      key: row.device,
-                      name: row.device.charAt(0).toUpperCase() + row.device.slice(1),
-                      value: row.visits,
-                    }))}
-                    accent="violet"
+              <section className="card" aria-labelledby="trend-heading">
+                <h2 id="trend-heading" className="card__title">
+                  Clicks, last 30 days
+                </h2>
+                {data.daily.length > 0 ? (
+                  <TrendChart
+                    data={data.daily.map((point) => ({ date: point.date, value: point.visits }))}
+                    label="Clicks"
+                    height={280}
                   />
-                  {data.totals.botVisits > 0 && (
-                    <Text type="secondary" style={{ display: 'block', marginTop: 16, fontSize: 12.5, lineHeight: 1.6 }}>
-                      <RobotOutlined /> {fullNumber(data.totals.botVisits)} further visits were identified as bots or
-                      link previews and are excluded from every figure above.
-                    </Text>
-                  )}
-                </Card>
-              </Reveal>
+                ) : (
+                  <p className="empty">No clicks recorded yet.</p>
+                )}
+              </section>
+
+              <section className="card" aria-labelledby="devices-heading">
+                <h2 id="devices-heading" className="card__title">
+                  Devices
+                </h2>
+                <ShareList
+                  rows={data.devices.map((row) => ({
+                    key: row.device,
+                    name: row.device.charAt(0).toUpperCase() + row.device.slice(1),
+                    value: row.visits,
+                  }))}
+                />
+                {data.totals.botVisits > 0 && (
+                  <p className="card__note">
+                    {fullNumber(data.totals.botVisits)} further visits were identified as bots or link previews and are
+                    excluded from every figure on this page.
+                  </p>
+                )}
+              </section>
             </div>
 
-            {/* ------------------ referrers and countries ---------------- */}
-            <div className="grid grid-2">
-              <Reveal>
-                <Card
-                  variant="borderless"
-                  title={
-                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
-                      <GlobalOutlined style={{ color: 'var(--a-cyan)' }} /> Top referrers
-                    </span>
-                  }
-                >
-                  <ShareList
-                    rows={data.referrers.map((row) => ({ key: row.referrer, name: row.referrer, value: row.visits }))}
-                    accent="cyan"
-                  />
-                </Card>
-              </Reveal>
+            <div className="results__pair">
+              <section className="card" aria-labelledby="referrers-heading">
+                <h2 id="referrers-heading" className="card__title">
+                  Top referrers
+                </h2>
+                <ShareList rows={data.referrers.map((row) => ({ key: row.referrer, name: row.referrer, value: row.visits }))} />
+              </section>
 
-              <Reveal delay={90}>
-                <Card
-                  variant="borderless"
-                  title={
-                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
-                      <GlobalOutlined style={{ color: 'var(--a-emerald)' }} /> Top countries
-                    </span>
-                  }
-                >
-                  <ShareList
-                    rows={data.countries.map((row) => ({
-                      key: row.country,
-                      name: `${countryFlag(row.country)}  ${row.country}`,
-                      value: row.visits,
-                    }))}
-                    accent="emerald"
-                  />
-                </Card>
-              </Reveal>
+              <section className="card" aria-labelledby="countries-heading">
+                <h2 id="countries-heading" className="card__title">
+                  Top countries
+                </h2>
+                <ShareList
+                  rows={data.countries.map((row) => ({
+                    key: row.country,
+                    name: `${countryFlag(row.country)}  ${row.country}`,
+                    value: row.visits,
+                  }))}
+                />
+              </section>
             </div>
           </div>
         )}
@@ -361,66 +274,36 @@ export function LinkAnalytics() {
   );
 }
 
-function Metric({
-  icon,
-  label,
-  value,
-  accent,
-}: {
-  icon: React.ReactNode;
-  label: string;
-  value: number;
-  accent: string;
-}) {
+function Figure({ label, value }: { label: string; value: number }) {
   return (
-    <div
-      className="stat-card"
-      style={{ '--accent': `var(--a-${accent})`, '--accent-bg': `var(--a-${accent}-bg)` } as React.CSSProperties}
-    >
-      <div className="stat-card__icon" aria-hidden="true">
-        {icon}
-      </div>
-      <div className="stat-card__value">
-        <CountUp value={value} />
-      </div>
-      <div className="stat-card__label">{label}</div>
+    <div className="figure">
+      <dt className="figure__label">{label}</dt>
+      <dd className="figure__value tabular">{fullNumber(value)}</dd>
     </div>
   );
 }
 
-/** Ranked breakdown with proportion bars, replacing the old dense table. */
-function ShareList({
-  rows,
-  accent,
-}: {
-  rows: { key: string; name: string; value: number }[];
-  accent: string;
-}) {
-  if (rows.length === 0) {
-    return <Empty description="No data yet" image={Empty.PRESENTED_IMAGE_SIMPLE} />;
-  }
+/** Ranked breakdown: name, proportion bar, count, share of total. */
+function ShareList({ rows }: { rows: { key: string; name: string; value: number }[] }) {
+  if (rows.length === 0) return <p className="empty">No data yet.</p>;
 
   const total = rows.reduce((sum, row) => sum + row.value, 0) || 1;
   const max = Math.max(...rows.map((row) => row.value), 1);
 
   return (
-    <div className="share-list">
+    <ul className="share-list">
       {rows.map((row) => (
-        <div className="share-row" key={row.key}>
+        <li className="share-row" key={row.key}>
           <span className="share-row__name truncate" title={row.name}>
             {row.name}
           </span>
-          <Progress
-            percent={Math.round((row.value / max) * 100)}
-            showInfo={false}
-            size={{ height: 7 }}
-            strokeColor={`var(--a-${accent})`}
-            trailColor="var(--surface-sunken)"
-          />
+          <span className="share-row__bar" aria-hidden="true">
+            <span style={{ width: `${Math.max(2, Math.round((row.value / max) * 100))}%` }} />
+          </span>
           <span className="share-row__value tabular">{fullNumber(row.value)}</span>
           <span className="share-row__pct tabular">{Math.round((row.value / total) * 100)}%</span>
-        </div>
+        </li>
       ))}
-    </div>
+    </ul>
   );
 }

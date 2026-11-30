@@ -1,7 +1,7 @@
 # Shorty Web
 
-Next.js 16 (App Router) + React 19 + Ant Design 6 + TypeScript. Serves the
-public site and the `/admin` console.
+Next.js 16 (App Router) + React 19 + TypeScript. Serves the public site (plain
+HTML and CSS) and the `/admin` console (Ant Design 6).
 
 ## Requirements
 
@@ -95,21 +95,28 @@ role checks independently.
   every FAQ answer, is present in the initial HTML, not injected by JavaScript.
 - Semantic landmarks, a skip link, and labelled interactive controls throughout.
 
-### A note on Ant Design and Server Components
+### Where Ant Design is (and is not) used
 
-antd and `@ant-design/icons` call `React.createContext`, which does not exist in
-the React Server Components runtime, importing them into a Server Component
-fails the build. So:
+antd is mounted only by `src/app/admin/layout.tsx` (`src/theme/AntdProvider.tsx`),
+together with the console stylesheet `src/app/admin/admin.css`. Public pages never
+import it, which keeps its runtime and CSS-in-JS registry off them:
 
-- Server Components use plain semantic HTML styled from `globals.css`.
-- Interactive pieces are `'use client'` islands (they still server-render to HTML).
-- Icons needed inside Server Components are re-exported through
-  `src/components/icons.tsx`, a `'use client'` barrel.
+- Public components are plain semantic HTML styled from `globals.css`, with
+  inline SVG icons from `src/components/ui/icons.tsx` (server-safe, no context).
+- Interactive pieces are small `'use client'` islands (they still server-render).
+- Heavy pieces load on demand: the QR renderer when the QR dialog opens, and the
+  analytics chart once a lookup returns.
+
+Do not import `antd` or `@ant-design/icons` from anything under `src/app/(site)`
+or the components it uses; it would pull the whole runtime back onto every page.
 
 ## Theming
 
-Light and dark are defined once as CSS custom properties in `globals.css` and
-mirrored as antd tokens in `src/theme/tokens.ts`. An inline script in the
+Light and dark are defined once as CSS custom properties in `globals.css` (paper,
+ink, rules and a single signal colour; type is Schibsted Grotesk with IBM Plex
+Mono for URLs and figures) and mirrored as antd tokens in `src/theme/tokens.ts`
+for the console. Recharts needs literal colours, so the chart components repeat
+the same values. An inline script in the
 document head stamps the saved preference on `<html>` before first paint, so a
 returning dark-mode visitor never sees a white flash.
 

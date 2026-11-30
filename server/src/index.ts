@@ -2,6 +2,7 @@ import { createApp } from './app.js';
 import { env } from './config/env.js';
 import { checkDatabase, closeDatabase } from './db/index.js';
 import { logger } from './lib/logger.js';
+import { startThreatScanSchedule } from './modules/threats/service.js';
 
 /**
  * Local / long-running server entry point.
@@ -24,6 +25,8 @@ async function main(): Promise<void> {
       `Shorty API listening on http://localhost:${env.PORT}`,
     );
   });
+
+  startThreatScanSchedule();
 
   const shutdown = (signal: string) => {
     logger.info({ signal }, 'shutting down');

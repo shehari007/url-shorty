@@ -14,6 +14,42 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 Nothing yet.
 
+## [3.1.0] — 2026-11-30
+
+Automatic phishing and malware takedowns, and a redesigned, much lighter public site.
+
+**Upgrading from 3.0.1:** no database migration. Everything new is opt-in through
+environment variables on the API (see [server/README.md](server/README.md#environment)):
+
+1. Set `SAFE_BROWSING_API_KEY` and/or `URLHAUS_AUTH_KEY` to switch on threat-intel checks.
+   Without either, behaviour is unchanged.
+2. On Vercel, set `CRON_SECRET`; `vercel.json` now schedules a daily scan of
+   `GET /api/cron/threat-scan`. Self-hosted `npm start` scans every
+   `THREAT_SCAN_INTERVAL_MIN` (default 60) instead.
+
+### Added
+
+- **Automatic phishing and malware blocking** via Google Safe Browsing and URLhaus
+  (each optional, enabled by its key). Known-bad destinations are refused at
+  creation, reported links are verified immediately, and a scheduled scan
+  (`GET /api/cron/threat-scan`, Vercel Cron, or an in-process timer under
+  `npm start`) takes down live links that turn malicious later. Every takedown is
+  audited as `link.auto_blocked` (`server/src/lib/threat-intel.ts`,
+  `server/src/modules/threats/`).
+
+### Changed
+
+- **Public site redesign.** A new visual identity (paper and ink, Schibsted
+  Grotesk with IBM Plex Mono, one signal colour) replaces the gradient template
+  look, along with a new logo mark, icons and social card.
+- **Ant Design no longer ships to public pages.** It is mounted only under
+  `/admin`. Public components are now plain HTML: the FAQ is native `<details>`,
+  forms are native with inline validation, and the QR renderer and analytics
+  chart load on demand. Gzipped JS per public page roughly halved (home 390 → 194
+  KB, terms 311 → 189 KB) and HTML is 3–5× smaller.
+- Privacy policy discloses that destination URLs are checked with third-party
+  threat-intelligence services.
+
 ## [3.0.1] — 2026-08-17
 
 A maintenance release. No new features: this is a security pass over the API and the admin
@@ -215,7 +251,8 @@ with Drizzle ORM.
 - Initial release: URL shortening, click counting, QR codes, an abuse report form and a
   contact form, built as a React SPA against a Node.js backend on serverless functions.
 
-[Unreleased]: https://github.com/shehari007/url-shorty/compare/v3.0.1...HEAD
+[Unreleased]: https://github.com/shehari007/url-shorty/compare/v3.1.0...HEAD
+[3.1.0]: https://github.com/shehari007/url-shorty/compare/v3.0.1...v3.1.0
 [3.0.1]: https://github.com/shehari007/url-shorty/releases/tag/v3.0.1
 [3.0.0]: https://github.com/shehari007/url-shorty/commit/a387402
 [2.0.0]: https://github.com/shehari007/url-shorty/commit/12a60a7

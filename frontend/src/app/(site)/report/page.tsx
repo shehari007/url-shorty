@@ -1,5 +1,4 @@
 import type { Metadata } from 'next';
-import { BugOutlined, SafetyCertificateOutlined, ThunderboltOutlined } from '@/components/icons';
 import { PageHero } from '@/components/PageHero';
 import { ReportForm } from '@/components/ReportForm';
 import { jsonLd, pageGraph } from '@/lib/seo';
@@ -22,20 +21,14 @@ export const metadata: Metadata = {
 
 const POINTS = [
   {
-    icon: <BugOutlined />,
-    accent: 'rose' as const,
     title: 'What we act on',
     body: 'Phishing and fake login pages, malware downloads, spam campaigns, adult content behind a neutral link, and copyright infringement.',
   },
   {
-    icon: <ThunderboltOutlined />,
-    accent: 'amber' as const,
-    title: 'Repeat reports act on their own',
-    body: 'A link that crosses our report threshold is taken offline automatically, before a moderator has even opened it.',
+    title: 'Confirmed threats come down at once',
+    body: 'Each report triggers an immediate check against phishing and malware feeds. A confirmed threat stops redirecting straight away, as does any link that crosses our report threshold.',
   },
   {
-    icon: <SafetyCertificateOutlined />,
-    accent: 'emerald' as const,
     title: 'Every report is read',
     body: 'A human reviews each one. If the link breaks our rules it stops redirecting and the destination goes on our blocklist.',
   },

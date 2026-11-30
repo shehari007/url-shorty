@@ -1,9 +1,14 @@
 'use client';
 
-import { AntdRegistry } from '@ant-design/nextjs-registry';
-import { App as AntApp, ConfigProvider } from 'antd';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { darkTheme, lightTheme } from './tokens';
+
+/**
+ * Light/dark mode for the whole app.
+ *
+ * Deliberately free of antd: the public site is plain HTML and CSS variables,
+ * and only `/admin` mounts Ant Design (see `AntdProvider`). Keeping antd's
+ * registry out of the root layout is what keeps its runtime off public pages.
+ */
 
 type Mode = 'light' | 'dark';
 
@@ -28,10 +33,13 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
-    const stored = window.localStorage.getItem(THEME_STORAGE_KEY) as Mode | null;
-    const preferred: Mode =
-      stored ?? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
-    setMode(preferred);
+    let stored: Mode | null = null;
+    try {
+      stored = window.localStorage.getItem(THEME_STORAGE_KEY) as Mode | null;
+    } catch {
+      // Storage blocked; fall back to the system preference.
+    }
+    setMode(stored ?? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
     setReady(true);
   }, []);
 
@@ -39,22 +47,18 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     if (!ready) return;
     document.documentElement.dataset.theme = mode;
     document.documentElement.style.colorScheme = mode;
-    window.localStorage.setItem(THEME_STORAGE_KEY, mode);
+    try {
+      window.localStorage.setItem(THEME_STORAGE_KEY, mode);
+    } catch {
+      // Preference just will not persist.
+    }
   }, [mode, ready]);
 
   const toggle = useCallback(() => setMode((current) => (current === 'dark' ? 'light' : 'dark')), []);
 
   const value = useMemo<ThemeContextValue>(() => ({ mode, toggle, ready }), [mode, toggle, ready]);
 
-  return (
-    <AntdRegistry>
-      <ThemeContext.Provider value={value}>
-        <ConfigProvider theme={mode === 'dark' ? darkTheme : lightTheme}>
-          <AntApp>{children}</AntApp>
-        </ConfigProvider>
-      </ThemeContext.Provider>
-    </AntdRegistry>
-  );
+  return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
 }
 
 /**

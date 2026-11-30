@@ -7,9 +7,11 @@ import { links, reportReasons, reports } from '../../db/schema.js';
 import { AppError } from '../../lib/errors.js';
 import { sendCreated } from '../../lib/http.js';
 import { logger } from '../../lib/logger.js';
+import { checkUrl } from '../../lib/threat-intel.js';
 import { extractShortCode } from '../../lib/url-safety.js';
 import { emailSchema } from '../../middleware/validate.js';
 import { findByCode } from '../links/service.js';
+import { quarantineDestination } from '../threats/service.js';
 
 export const submitReportSchema = z.object({
   email: emailSchema,
@@ -84,6 +86,13 @@ export async function submitReport(req: Request, res: Response) {
     logger.warn({ linkId: link.id, code: link.shortCode, total }, 'link auto-blocked after repeated reports');
   } else if (shouldFlag) {
     logger.warn({ linkId: link.id, code: link.shortCode, total }, 'link auto-flagged for review');
+  }
+
+  // Verify the report against the threat feeds straight away. A confirmed hit
+  // comes down now instead of waiting for N more reports or a moderator.
+  if (!shouldBlock && link.blacklisted === 0) {
+    const { match } = await checkUrl(link.mainUrl);
+    if (match) await quarantineDestination(link.urlHash, match, 'report');
   }
 
   return sendCreated(res, {

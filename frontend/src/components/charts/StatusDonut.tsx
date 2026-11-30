@@ -11,12 +11,12 @@ export interface Slice {
 }
 
 const ACCENT_HEX: Record<Slice['accent'], { light: string; dark: string }> = {
-  blue: { light: '#2563eb', dark: '#60a5fa' },
-  cyan: { light: '#0891b2', dark: '#22d3ee' },
-  emerald: { light: '#059669', dark: '#34d399' },
-  amber: { light: '#d97706', dark: '#fbbf24' },
-  rose: { light: '#e11d48', dark: '#fb7185' },
-  violet: { light: '#7c3aed', dark: '#a78bfa' },
+  blue: { light: '#2f5d8a', dark: '#7fa8d6' },
+  cyan: { light: '#2b7471', dark: '#6fc0bb' },
+  emerald: { light: '#3b7a3a', dark: '#86c27f' },
+  amber: { light: '#9a6200', dark: '#e3a23a' },
+  rose: { light: '#b23a48', dark: '#e8828e' },
+  violet: { light: '#6b4f9a', dark: '#ab95d6' },
 };
 
 /**
@@ -30,9 +30,9 @@ export function StatusDonut({ data, centerLabel, height = 214 }: { data: Slice[]
   const total = data.reduce((sum, slice) => sum + slice.value, 0);
 
   const colorOf = (accent: Slice['accent']) => ACCENT_HEX[accent][mode === 'dark' ? 'dark' : 'light'];
-  const surface = mode === 'dark' ? '#18202f' : '#ffffff';
-  const border = mode === 'dark' ? '#273246' : '#e3e8f0';
-  const text = mode === 'dark' ? '#eef4ff' : '#0f172a';
+  const surface = mode === 'dark' ? '#1a1915' : '#fcfbf8';
+  const border = mode === 'dark' ? '#302e28' : '#d8d4c9';
+  const text = mode === 'dark' ? '#f2efe7' : '#16150f';
 
   return (
     <div>

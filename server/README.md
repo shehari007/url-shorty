@@ -69,6 +69,34 @@ surfacing as a 500 later.
 | `AUTO_BLOCK_THRESHOLD` | `8` | Reports before a link is taken offline automatically |
 | `BLOCK_PRIVATE_HOSTS` | `true` | SSRF guard, leave on |
 | `ALLOW_HTTP_TARGETS` | `false` | Off means https-only destinations |
+| `SAFE_BROWSING_API_KEY` | — | Google Safe Browsing v4 key; enables live phishing/malware checks |
+| `URLHAUS_AUTH_KEY` | — | abuse.ch URLhaus key; enables malware-URL checks |
+| `THREAT_CHECK_TIMEOUT_MS` | `2500` | Max wait for a creation-time check (fails open; the scan re-checks) |
+| `THREAT_SCAN_LOOKBACK_DAYS` | `30` | Scan links clicked or created within this window |
+| `THREAT_SCAN_BATCH` | `1000` | Max distinct destinations per scan run |
+| `THREAT_SCAN_INTERVAL_MIN` | `60` | In-process scan interval for `npm start` (0 = off); unused on Vercel |
+| `CRON_SECRET` | — | Bearer secret for `GET /api/cron/threat-scan`; unset disables it |
+
+### Automatic phishing and malware blocking
+
+Set either threat-intel key and the API stops needing a moderator for known-bad
+destinations:
+
+1. **At creation**, a URL listed by Google Safe Browsing or URLhaus is refused
+   (`403 URL_BLOCKED`), and any older link to the same destination is taken down.
+2. **On report**, the reported link's destination is re-checked immediately; a
+   confirmed hit is blocked at once instead of waiting for `AUTO_BLOCK_THRESHOLD`.
+3. **On a schedule**, live links (most recently active first) are re-scanned so
+   a page that turns malicious after it was shortened is blocked.
+
+Every automatic takedown sets `blacklisted` + `flagged`, notes the source on the
+link, and writes a `link.auto_blocked` audit entry with no actor, so it shows up
+in the console's audit log and can be reversed. Lookups fail open: if a provider
+is down, links are still created and the next scan covers them. Only destination
+URLs are sent to the providers, never visitor data.
+
+Google asks commercial products to use the Web Risk API rather than the free
+Safe Browsing Lookup API.
 
 ## API
 
@@ -128,6 +156,8 @@ Everything else needs `Authorization: Bearer <accessToken>`:
   interstitial (404 not found · 410 expired · 410 blocked). Click tracking runs
   after the response is flushed, so analytics never delay or break a redirect.
 - `GET /health`, liveness plus a database round-trip.
+- `GET /api/cron/threat-scan`, runs the threat-intel scan. Requires
+  `Authorization: Bearer $CRON_SECRET`; returns 404 when no secret is set.
 
 ### Legacy compatibility
 
@@ -268,6 +298,11 @@ Project settings:
 
 `engines.node` is pinned to `22.x`. Because `vercel.json` uses `builds`, the Node
 version selector in Project Settings is ignored and `engines` is the only control.
+
+`vercel.json` also schedules the threat scan daily at 04:00 UTC, the most
+frequent schedule the Hobby plan allows. On Pro, tighten it (e.g. `0 * * * *`).
+Add `CRON_SECRET` to the project's environment variables and Vercel sends it
+with every cron invocation.
 
 Each lambda holds its own connection pool, so keep `DB_POOL_SIZE` small (3-5) and
 well under your database's connection limit.

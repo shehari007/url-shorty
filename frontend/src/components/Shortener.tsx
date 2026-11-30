@@ -1,26 +1,12 @@
 'use client';
 
-import {
-  BarChartOutlined,
-  CheckCircleFilled,
-  ClearOutlined,
-  CopyOutlined,
-  DeleteOutlined,
-  DownloadOutlined,
-  HistoryOutlined,
-  LinkOutlined,
-  QrcodeOutlined,
-  ScissorOutlined,
-  ShareAltOutlined,
-} from '@ant-design/icons';
-import { App, Button, Card, Empty, Input, Modal, Popconfirm, QRCode, Tooltip, Typography } from 'antd';
 import Link from 'next/link';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { ApiError, api } from '@/lib/api';
 import { hostOf, prettyUrl, timeAgo } from '@/lib/format';
 import type { PublicLink } from '@/lib/types';
-
-const { Text } = Typography;
+import { QrDialog } from './QrDialog';
+import { ChartIcon, CheckIcon, CopyIcon, QrIcon, ShareIcon, TrashIcon } from './ui/icons';
 
 const HISTORY_KEY = 'shorty:history:v3';
 const HISTORY_LIMIT = 15;
@@ -31,6 +17,8 @@ interface HistoryEntry {
   destination: string;
   createdAt: string;
 }
+
+type Status = { tone: 'error' | 'ok'; text: string } | null;
 
 function readHistory(): HistoryEntry[] {
   try {
@@ -47,70 +35,76 @@ function writeHistory(entries: HistoryEntry[]): void {
   try {
     window.localStorage.setItem(HISTORY_KEY, JSON.stringify(entries.slice(0, HISTORY_LIMIT)));
   } catch {
-    // Private browsing / quota exceeded, history is a convenience, not a requirement.
+    // Private browsing / quota exceeded: history is a convenience, not a requirement.
   }
 }
 
-export function Shortener() {
-  const { message } = App.useApp();
+const bare = (url: string) => url.replace(/^https?:\/\//, '');
 
+export function Shortener() {
   const [value, setValue] = useState('');
   const [loading, setLoading] = useState(false);
-  const [result, setResult] = useState<PublicLink | null>(null);
+  const [status, setStatus] = useState<Status>(null);
+  const [result, setResult] = useState<(PublicLink & { reused?: boolean }) | null>(null);
   const [history, setHistory] = useState<HistoryEntry[]>([]);
   const [qrTarget, setQrTarget] = useState<string | null>(null);
+  const [copied, setCopied] = useState<string | null>(null);
+  const [confirmClear, setConfirmClear] = useState(false);
 
-  const resultRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const copyTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
   useEffect(() => {
     setHistory(readHistory());
+    return () => clearTimeout(copyTimer.current);
   }, []);
 
-  const submit = useCallback(async () => {
-    const url = value.trim();
-    if (!url) {
-      message.warning('Paste a link to shorten first');
-      return;
-    }
+  const submit = useCallback(
+    async (event: FormEvent) => {
+      event.preventDefault();
+      const url = value.trim();
+      if (!url) {
+        setStatus({ tone: 'error', text: 'Paste a link to shorten first.' });
+        inputRef.current?.focus();
+        return;
+      }
 
-    setLoading(true);
-    try {
-      // Be forgiving about a missing scheme, people paste bare domains.
-      const normalised = /^https?:\/\//i.test(url) ? url : `https://${url}`;
-      const link = await api.createLink(normalised);
-
-      setResult(link);
-      setValue('');
-
-      setHistory((current) => {
-        const next = [
-          { code: link.code, shortUrl: link.shortUrl, destination: link.destination, createdAt: new Date().toISOString() },
-          ...current.filter((entry) => entry.shortUrl !== link.shortUrl),
-        ].slice(0, HISTORY_LIMIT);
-        writeHistory(next);
-        return next;
-      });
-
-      message.success(link.reused ? 'You already shortened this link, here it is again' : 'Short link ready');
-      requestAnimationFrame(() => resultRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }));
-    } catch (error) {
-      message.error(error instanceof ApiError ? error.message : 'Something went wrong. Please try again.');
-    } finally {
-      setLoading(false);
-    }
-  }, [value, message]);
-
-  const copy = useCallback(
-    async (url: string) => {
+      setLoading(true);
+      setStatus(null);
       try {
-        await navigator.clipboard.writeText(url);
-        message.success('Copied to clipboard');
-      } catch {
-        message.error('Could not copy, select the link and copy it manually');
+        // Forgiving about a missing scheme: people paste bare domains.
+        const link = await api.createLink(/^https?:\/\//i.test(url) ? url : `https://${url}`);
+        setResult(link);
+        setValue('');
+        setHistory((current) => {
+          const next = [
+            { code: link.code, shortUrl: link.shortUrl, destination: link.destination, createdAt: new Date().toISOString() },
+            ...current.filter((entry) => entry.shortUrl !== link.shortUrl),
+          ].slice(0, HISTORY_LIMIT);
+          writeHistory(next);
+          return next;
+        });
+      } catch (error) {
+        setResult(null);
+        setStatus({ tone: 'error', text: error instanceof ApiError ? error.message : 'Something went wrong. Please try again.' });
+        inputRef.current?.focus();
+      } finally {
+        setLoading(false);
       }
     },
-    [message],
+    [value],
   );
+
+  const copy = useCallback(async (url: string) => {
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopied(url);
+      clearTimeout(copyTimer.current);
+      copyTimer.current = setTimeout(() => setCopied(null), 1800);
+    } catch {
+      setStatus({ tone: 'error', text: 'Could not copy. Select the link and copy it manually.' });
+    }
+  }, []);
 
   const share = useCallback(
     async (url: string) => {
@@ -119,31 +113,12 @@ export function Shortener() {
           await navigator.share({ title: 'Shorty link', url });
           return;
         } catch {
-          // User dismissed the share sheet, fall through to copying.
+          // Share sheet dismissed: fall through to copying.
         }
       }
       void copy(url);
     },
     [copy],
-  );
-
-  const downloadQr = useCallback(
-    async (url: string) => {
-      const canvas = document.querySelector<HTMLCanvasElement>('#shorty-qr canvas');
-      if (!canvas) {
-        message.error('QR code is not ready yet');
-        return;
-      }
-
-      const anchor = document.createElement('a');
-      anchor.download = `shorty-${url.split('/').pop() ?? 'qr'}.png`;
-      anchor.href = canvas.toDataURL('image/png');
-      anchor.click();
-
-      void api.trackQr(url);
-      message.success('QR code downloaded');
-    },
-    [message],
   );
 
   const removeEntry = useCallback((shortUrl: string) => {
@@ -154,180 +129,141 @@ export function Shortener() {
     });
   }, []);
 
-  const clearHistory = useCallback(() => {
+  const clearHistory = () => {
+    if (!confirmClear) {
+      setConfirmClear(true);
+      return;
+    }
     writeHistory([]);
     setHistory([]);
-    message.success('History cleared');
-  }, [message]);
+    setConfirmClear(false);
+  };
+
+  const analyticsHref = (url: string) => `/analytics?url=${encodeURIComponent(url)}`;
 
   return (
-    <>
-      <div className="shortener">
-        <Card className="shortener__card" variant="borderless">
-          <div className="shortener__row">
-            <Input
-              size="large"
-              value={value}
-              onChange={(event) => setValue(event.target.value)}
-              onPressEnter={submit}
-              placeholder="Paste a long link, e.g. https://example.com/very/long/path"
-              prefix={<LinkOutlined style={{ color: 'var(--text-muted)' }} />}
-              aria-label="URL to shorten"
-              allowClear
-              autoComplete="off"
-              spellCheck={false}
-              disabled={loading}
-            />
-            <Button
-              type="primary"
-              size="large"
-              onClick={submit}
-              loading={loading}
-              icon={<ScissorOutlined />}
-              style={{ paddingInline: 26 }}
-            >
-              Shorten
-            </Button>
+    <div className="shortener">
+      <form className="shortener__form" onSubmit={submit} noValidate>
+        <label htmlFor="shorten-url" className="shortener__label">
+          URL
+        </label>
+        <input
+          ref={inputRef}
+          id="shorten-url"
+          className="shortener__input"
+          type="url"
+          inputMode="url"
+          value={value}
+          onChange={(event) => setValue(event.target.value)}
+          placeholder="https://example.com/a/very/long/path"
+          autoComplete="off"
+          spellCheck={false}
+          aria-invalid={status?.tone === 'error' || undefined}
+          aria-describedby="shorten-status"
+          disabled={loading}
+        />
+        <button type="submit" className="btn btn--primary shortener__submit" aria-busy={loading} disabled={loading}>
+          {loading ? <span className="spinner" aria-hidden="true" /> : null}
+          {loading ? 'Shortening' : 'Shorten'}
+        </button>
+      </form>
+
+      <p id="shorten-status" className={`shortener__status shortener__status--${status?.tone ?? 'idle'}`} role="status" aria-live="polite">
+        {status?.text}
+      </p>
+
+      {result && (
+        <section className="result" aria-labelledby="result-heading">
+          <div className="result__head">
+            <h2 id="result-heading" className="kicker">
+              {result.reused ? 'Already shortened, same link' : 'Your short link'}
+            </h2>
           </div>
 
-          {result && (
-            <div className="result" ref={resultRef} role="status" aria-live="polite">
-              <span className="result__label">
-                <CheckCircleFilled style={{ color: 'var(--success)', marginRight: 6 }} />
-                Your short link
-              </span>
+          <a className="result__url" href={result.shortUrl} target="_blank" rel="noopener noreferrer">
+            {bare(result.shortUrl)}
+          </a>
 
-              <div className="result__url">
-                <a href={result.shortUrl} target="_blank" rel="noopener noreferrer">
-                  {result.shortUrl.replace(/^https?:\/\//, '')}
-                </a>
-                <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-                  <Tooltip title="Copy link">
-                    <Button icon={<CopyOutlined />} onClick={() => void copy(result.shortUrl)} aria-label="Copy link" />
-                  </Tooltip>
-                  <Tooltip title="Show QR code">
-                    <Button
-                      icon={<QrcodeOutlined />}
-                      onClick={() => setQrTarget(result.shortUrl)}
-                      aria-label="Show QR code"
-                    />
-                  </Tooltip>
-                  <Tooltip title="Share">
-                    <Button icon={<ShareAltOutlined />} onClick={() => void share(result.shortUrl)} aria-label="Share" />
-                  </Tooltip>
-                  <Tooltip title="View analytics">
-                    <Link href={`/analytics?url=${encodeURIComponent(result.shortUrl)}`}>
-                      <Button icon={<BarChartOutlined />} aria-label="View analytics" />
-                    </Link>
-                  </Tooltip>
-                </div>
-              </div>
-
-              <div className="result__meta">
-                <span title={result.destination}>
-                  <strong>Destination:</strong> {prettyUrl(result.destination, 52)}
-                </span>
-                <span>
-                  <strong>Saved:</strong>{' '}
-                  {Math.max(0, result.destination.length - result.shortUrl.length)} characters
-                </span>
-              </div>
-            </div>
-          )}
-        </Card>
-      </div>
-
-      {history.length > 0 && (
-        <section className="section" aria-labelledby="recent-links-heading" style={{ paddingBlock: '8px 0' }}>
-          <div className="container-narrow" style={{ paddingInline: 0 }}>
-            <div className="row-between" style={{ marginBottom: 14 }}>
-              <Text strong id="recent-links-heading" style={{ fontSize: 15 }}>
-                <HistoryOutlined style={{ marginRight: 8 }} />
-                Your recent links
-              </Text>
-              <Popconfirm
-                title="Clear your link history?"
-                description="This only removes them from this browser. The links keep working."
-                okText="Clear"
-                okButtonProps={{ danger: true }}
-                onConfirm={clearHistory}
-              >
-                <Button type="text" size="small" danger icon={<ClearOutlined />}>
-                  Clear
-                </Button>
-              </Popconfirm>
-            </div>
-
-            <div className="stack gap-8">
-              {history.map((entry) => (
-                <div className="history-item" key={entry.shortUrl}>
-                  <div className="history-item__body">
-                    <a
-                      className="history-item__short"
-                      href={entry.shortUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    >
-                      {entry.shortUrl.replace(/^https?:\/\//, '')}
-                    </a>
-                    <div className="history-item__dest" title={entry.destination}>
-                      {hostOf(entry.destination)} · {timeAgo(entry.createdAt)}
-                    </div>
-                  </div>
-
-                  <div className="history-item__actions">
-                    <Tooltip title="Copy">
-                      <Button size="small" icon={<CopyOutlined />} onClick={() => void copy(entry.shortUrl)} aria-label="Copy" />
-                    </Tooltip>
-                    <Tooltip title="QR code">
-                      <Button size="small" icon={<QrcodeOutlined />} onClick={() => setQrTarget(entry.shortUrl)} aria-label="QR code" />
-                    </Tooltip>
-                    <Tooltip title="Analytics">
-                      <Link href={`/analytics?url=${encodeURIComponent(entry.shortUrl)}`}>
-                        <Button size="small" icon={<BarChartOutlined />} aria-label="Analytics" />
-                      </Link>
-                    </Tooltip>
-                    <Tooltip title="Remove from history">
-                      <Button
-                        size="small"
-                        danger
-                        icon={<DeleteOutlined />}
-                        onClick={() => removeEntry(entry.shortUrl)}
-                        aria-label="Remove from history"
-                      />
-                    </Tooltip>
-                  </div>
-                </div>
-              ))}
-            </div>
+          <div className="result__actions">
+            <button type="button" className="btn btn--primary btn--sm" onClick={() => void copy(result.shortUrl)}>
+              {copied === result.shortUrl ? <CheckIcon /> : <CopyIcon />}
+              {copied === result.shortUrl ? 'Copied' : 'Copy'}
+            </button>
+            <button type="button" className="btn btn--sm" onClick={() => setQrTarget(result.shortUrl)}>
+              <QrIcon /> QR code
+            </button>
+            <button type="button" className="btn btn--sm" onClick={() => void share(result.shortUrl)}>
+              <ShareIcon /> Share
+            </button>
+            <Link className="btn btn--sm" href={analyticsHref(result.shortUrl)}>
+              <ChartIcon /> Analytics
+            </Link>
           </div>
+
+          <dl className="result__meta">
+            <div>
+              <dt>Destination</dt>
+              <dd className="mono" title={result.destination}>
+                {prettyUrl(result.destination, 64)}
+              </dd>
+            </div>
+            <div>
+              <dt>Saved</dt>
+              <dd className="mono">{Math.max(0, result.destination.length - result.shortUrl.length)} characters</dd>
+            </div>
+          </dl>
         </section>
       )}
 
-      <Modal
-        open={qrTarget !== null}
-        onCancel={() => setQrTarget(null)}
-        footer={null}
-        centered
-        title="QR code"
-        destroyOnHidden
-      >
-        {qrTarget ? (
-          <div style={{ textAlign: 'center' }}>
-            <div id="shorty-qr" style={{ display: 'inline-block', marginBlock: 8 }}>
-              <QRCode value={qrTarget} size={200} bordered errorLevel="M" />
-            </div>
-            <Text className="mono" style={{ display: 'block', wordBreak: 'break-all', marginBottom: 18 }}>
-              {qrTarget}
-            </Text>
-            <Button type="primary" block icon={<DownloadOutlined />} onClick={() => void downloadQr(qrTarget)}>
-              Download PNG
-            </Button>
+      {history.length > 0 && (
+        <section className="history" aria-labelledby="history-heading">
+          <div className="history__head">
+            <h2 id="history-heading" className="kicker">
+              Recent, in this browser
+            </h2>
+            <button
+              type="button"
+              className="link-btn"
+              onClick={clearHistory}
+              onBlur={() => setConfirmClear(false)}
+              data-danger={confirmClear || undefined}
+            >
+              {confirmClear ? 'Confirm: clear history' : 'Clear'}
+            </button>
           </div>
-        ) : (
-          <Empty />
-        )}
-      </Modal>
-    </>
+
+          <ul className="history__list">
+            {history.map((entry) => (
+              <li className="history__item" key={entry.shortUrl}>
+                <div className="history__body">
+                  <a className="history__short" href={entry.shortUrl} target="_blank" rel="noopener noreferrer">
+                    {bare(entry.shortUrl)}
+                  </a>
+                  <span className="history__meta" title={entry.destination}>
+                    {hostOf(entry.destination)} · {timeAgo(entry.createdAt)}
+                  </span>
+                </div>
+                <div className="history__actions">
+                  <button type="button" className="icon-btn" onClick={() => void copy(entry.shortUrl)} aria-label={`Copy ${bare(entry.shortUrl)}`}>
+                    {copied === entry.shortUrl ? <CheckIcon /> : <CopyIcon />}
+                  </button>
+                  <button type="button" className="icon-btn" onClick={() => setQrTarget(entry.shortUrl)} aria-label={`QR code for ${bare(entry.shortUrl)}`}>
+                    <QrIcon />
+                  </button>
+                  <Link className="icon-btn" href={analyticsHref(entry.shortUrl)} aria-label={`Analytics for ${bare(entry.shortUrl)}`}>
+                    <ChartIcon />
+                  </Link>
+                  <button type="button" className="icon-btn" onClick={() => removeEntry(entry.shortUrl)} aria-label={`Remove ${bare(entry.shortUrl)} from history`}>
+                    <TrashIcon />
+                  </button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      <QrDialog url={qrTarget} onClose={() => setQrTarget(null)} />
+    </div>
   );
 }

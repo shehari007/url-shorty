@@ -1,22 +1,17 @@
-'use client';
-
-import { Collapse } from 'antd';
-
 /**
- * Client island for the accordion. The questions and answers are also emitted
- * as FAQPage JSON-LD from the page itself, so search engines see the content
- * regardless of the collapsed state.
+ * Native `<details>` accordion: works without JavaScript, and every answer is in
+ * the served HTML for crawlers as well as in the page's FAQPage JSON-LD.
+ * Sharing a `name` makes the browser keep only one item open at a time.
  */
 export function Faq({ items }: { items: { q: string; a: string }[] }) {
   return (
-    <Collapse
-      accordion
-      bordered={false}
-      items={items.map((item, index) => ({
-        key: String(index),
-        label: <span style={{ fontWeight: 600 }}>{item.q}</span>,
-        children: <p style={{ margin: 0, lineHeight: 1.7, color: 'var(--text-secondary)' }}>{item.a}</p>,
-      }))}
-    />
+    <div className="faq">
+      {items.map((item) => (
+        <details className="faq__item" name="faq" key={item.q}>
+          <summary className="faq__q">{item.q}</summary>
+          <p className="faq__a">{item.a}</p>
+        </details>
+      ))}
+    </div>
   );
 }

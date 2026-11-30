@@ -1,6 +1,5 @@
 import type { Metadata } from 'next';
 import { ContactForm } from '@/components/ContactForm';
-import { BugOutlined, CloudOutlined, SafetyCertificateOutlined } from '@/components/icons';
 import { PageHero } from '@/components/PageHero';
 import { jsonLd, pageGraph } from '@/lib/seo';
 
@@ -22,20 +21,14 @@ export const metadata: Metadata = {
 
 const POINTS = [
   {
-    icon: <BugOutlined />,
-    accent: 'blue' as const,
     title: 'Bugs and feature ideas',
     body: 'Tell us what broke or what is missing. Reproduction steps and a short link make it much faster to fix.',
   },
   {
-    icon: <SafetyCertificateOutlined />,
-    accent: 'rose' as const,
     title: 'Reporting an abusive link?',
     body: 'Use the report form instead. It routes straight into the moderation queue and gets looked at sooner.',
   },
   {
-    icon: <CloudOutlined />,
-    accent: 'violet' as const,
     title: 'Bulk or API access',
     body: 'Running something that needs more than the fair-use limits? Describe your use case and we will sort it out.',
   },

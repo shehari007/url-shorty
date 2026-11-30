@@ -23,6 +23,7 @@ const ACTION_OPTIONS = [
   { value: 'admin.login', label: 'Sign in' },
   { value: 'admin.login_failed', label: 'Failed sign in' },
   { value: 'link.blocked', label: 'Link blocked' },
+  { value: 'link.auto_blocked', label: 'Link auto-blocked (threat intel)' },
   { value: 'link.unblocked', label: 'Link unblocked' },
   { value: 'link.deleted', label: 'Link deleted' },
   { value: 'link.purged', label: 'Link purged' },

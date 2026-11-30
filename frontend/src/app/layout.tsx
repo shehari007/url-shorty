@@ -1,22 +1,27 @@
 import type { Metadata, Viewport } from 'next';
-import { Inter, JetBrains_Mono } from 'next/font/google';
+import { IBM_Plex_Mono, Schibsted_Grotesk } from 'next/font/google';
 import type { ReactNode } from 'react';
 import { SITE, SITE_URL } from '@/lib/config';
 import { jsonLd, siteGraph } from '@/lib/seo';
 import { ThemeProvider, themeInitScript } from '@/theme/ThemeProvider';
 import './globals.css';
 
-const inter = Inter({
+/**
+ * Schibsted Grotesk carries the text: a newspaper grotesque with more character
+ * than the usual UI sans. IBM Plex Mono sets every URL, code and figure, since
+ * a link shortener is mostly about reading strings precisely.
+ */
+const sans = Schibsted_Grotesk({
   subsets: ['latin'],
   display: 'swap',
   variable: '--font-sans',
 });
 
-const jetbrains = JetBrains_Mono({
+const mono = IBM_Plex_Mono({
   subsets: ['latin'],
   display: 'swap',
   variable: '--font-mono',
-  weight: ['400', '600'],
+  weight: ['400', '500', '600'],
 });
 
 /**
@@ -92,14 +97,14 @@ export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
   themeColor: [
-    { media: '(prefers-color-scheme: light)', color: '#f5f7fb' },
-    { media: '(prefers-color-scheme: dark)', color: '#080d1a' },
+    { media: '(prefers-color-scheme: light)', color: '#f5f3ee' },
+    { media: '(prefers-color-scheme: dark)', color: '#12110e' },
   ],
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" suppressHydrationWarning className={`${inter.variable} ${jetbrains.variable}`}>
+    <html lang="en" suppressHydrationWarning className={`${sans.variable} ${mono.variable}`}>
       <head>
         {/* Applies the saved theme before first paint to avoid a flash. */}
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
